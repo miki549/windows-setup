@@ -1,0 +1,20 @@
+<!--
+  Windows Sandbox teszt: a programtelepítő részt egy eldobható, tiszta Windowsban
+  futtatja (Windows Update, visszaállítási pont és újraindítás nélkül).
+  1. Írd át a HostFolder-t a repó helyére a gépeden.
+  2. Dupla kattintás erre a fájlra (Windows Pro/Enterprise, bekapcsolt Windows Sandbox kell).
+  Bezáráskor minden törlődik.
+-->
+<Configuration>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\Users\Miki\source\windows-setup</HostFolder>
+      <SandboxFolder>C:\windows-setup</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process powershell.exe -Verb RunAs -ArgumentList '-NoExit -NoProfile -ExecutionPolicy Bypass -File C:\windows-setup\setup.ps1 -Test'"</Command>
+  </LogonCommand>
+  <MemoryInMB>8192</MemoryInMB>
+</Configuration>

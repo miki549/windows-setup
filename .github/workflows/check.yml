@@ -1,0 +1,46 @@
+# Hetente (és minden push-nál) Windows gépen ellenőrzi a repót.
+# Ha valami elromlik (pl. új Win11Debloat verzió átnevez egy tweaket, vagy az NVIDIA
+# átalakítja a letöltőoldalát), a futás piros lesz, és a GitHub e-mailt küld róla –
+# még mielőtt egy éles telepítésnél derülne ki.
+name: check
+
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'   # hétfőnként 05:17 UTC
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Szintaxis, config betöltés, PSScriptAnalyzer
+        shell: powershell
+        run: |
+          $bad = 0
+          Get-ChildItem -Recurse -Include *.ps1, *.psm1, *.psd1 | Where-Object { $_.FullName -notmatch '\\\.git\\' } | ForEach-Object {
+            $tokens = $null; $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errs)
+            foreach ($e in $errs) { $bad++; Write-Host "::error file=$($_.FullName),line=$($e.Extent.StartLineNumber)::$($e.Message)" }
+          }
+          [void](Import-PowerShellDataFile config\setup.psd1)
+          [void]([xml](Get-Content config\office.xml -Raw))
+          if ($bad) { exit 1 }
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser -SkipPublisherCheck
+          Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error -EnableExit
+
+      - name: Debloat config a rögzített Win11Debloat verzióval
+        shell: powershell
+        run: .\tools\Test-DebloatConfig.ps1
+
+      - name: Letöltési linkek (NVIDIA oldal, telepítők)
+        shell: powershell
+        run: .\tools\Test-Resolvers.ps1
+
+      - name: Debloat config a LEGÚJABB Win11Debloat verzióval
+        shell: powershell
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .\tools\Test-DebloatConfig.ps1 -Tag latest

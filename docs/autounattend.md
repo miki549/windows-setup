@@ -1,0 +1,48 @@
+# Teljesen automatikus telepítés pendrive-ról (autounattend.xml)
+
+Ha a Windows telepítő pendrive gyökerében van egy `autounattend.xml`, a Windows Setup abból veszi a
+válaszokat. Ezt a https://schneegans.de/windows/unattend-generator/ oldalon érdemes elkészíteni:
+a legenerált XML később visszatölthető a generátorba, így szerkeszthető marad.
+
+## Ajánlott beállítások a generátorban
+
+| Rész | Beállítás |
+|---|---|
+| Region and language | Megjelenítési nyelv: magyar (vagy angol, ahogy szereted). Billentyűzet: Hungarian. Hely: Hungary. Időzóna: (UTC+01:00) Budapest. |
+| Setup settings | Ha a gép nem felel meg a Win11 követelményeknek: bypass requirements. Kiadás: a licencednek megfelelő (Pro/Home). |
+| Partitioning | **Interactive**, ha több lemez van a gépben. Ez az egyetlen kattintás, amit érdemes megtartani, mert az automatikus particionálás a rossz lemezt is letörölheti. Egylemezes gépen jöhet az automatikus GPT. |
+| User accounts | Helyi rendszergazda fiók a saját neveddel. Első bejelentkezés: **automatikusan** ezzel a fiókkal, hogy a FirstLogon script jelszó nélkül elinduljon. |
+| Wi-Fi | Ha nincs kábel: add meg az SSID-t és a jelszót, különben a setup nem ér el internetet. |
+| Bloatware / tweaks | **Hagyd üresen.** Ezt a Win11Debloat intézi, a beállításokat egy helyen érdemes tartani. |
+| Custom scripts → *Scripts to run when the first user logs on* (FirstLogon), `.ps1` | Másold be a repó **`bootstrap.ps1`** fájljának teljes tartalmát. |
+
+A legenerált fájlt mentsd a telepítő pendrive gyökerébe `autounattend.xml` néven.
+
+## Honnan veszi a setupot?
+
+A `bootstrap.ps1` két forrást keres, ebben a sorrendben:
+
+1. **Pendrive:** ha bármelyik meghajtón van `windows-setup\setup.ps1`, azt használja. Ekkor
+   internet nélkül is megvan a script, de a letöltésekhez továbbra is kell net.
+2. **GitHub:** különben letölti a `$Repo` / `$Ref` paraméterben megadott repót
+   (a bootstrap elején írd át a saját repódra). Privát repóhoz token kellene, ezért vagy
+   legyen publikus, vagy használd a pendrive-os módot.
+
+## Figyelem
+
+- Ha a fiókhoz jelszót adsz meg, az az XML-ben gyakorlatilag olvasható formában van. Ezért ha
+  az `autounattend.xml`-t verziózod, csak privát helyen tárold.
+- Az első bejelentkezés után a setup magától fut. Ha közben újraindul a gép, a következő
+  bejelentkezéskor folytatja. A végén újraindít, és a maradék Windows frissítéseket egy
+  SYSTEM-ként futó ütemezett feladat telepíti, bejelentkezés nélkül.
+
+## Tesztelés VirtualBoxban
+
+1. `.\tools\New-TestIso.ps1 -UnattendXml <az autounattend.xml útvonala>` → `WinSetup-test.iso`
+   (rajta az `autounattend.xml` és a helyi `windows-setup` mappa, így GitHub nélkül teszteled a változtatásaidat).
+2. Új VM a Windows 11 ISO-val, **„Skip Unattended Installation” bepipálva** (különben a VirtualBox a saját válaszfájlját használja).
+3. Beállítások → Storage → a SATA vezérlőhöz egy második optikai meghajtó → `WinSetup-test.iso`.
+4. Indításkor kattints a VM ablakába, és nyomj meg egy billentyűt a „Press any key to boot from CD or DVD” üzenetnél.
+
+A `-UnattendOnly` kapcsolóval csak az `autounattend.xml` kerül az ISO-ra. Ilyenkor a bootstrap a GitHubról tölt,
+így a GitHubos módot is ki lehet próbálni.

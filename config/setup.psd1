@@ -1,0 +1,128 @@
+﻿# ============================================================
+# A gép személyre szabása – EZT a fájlt szerkeszd, a setup.ps1-hez
+# elvileg nem kell hozzányúlni.
+# Az utakban használhatsz környezeti változókat: %ProgramData%, %USERPROFILE%,
+# %LOCALAPPDATA%, %ProgramFiles% stb.
+# Tömbökben – @( ... ) – az elemeket vesszővel válaszd el.
+# ============================================================
+@{
+    # Munkakönyvtár: letöltések, állapot (state.json), napló
+    WorkDir      = '%ProgramData%\WinSetup'
+
+    # Rendszer-visszaállítási pont a legelején
+    RestorePoint = $true
+
+    WindowsUpdate = @{
+        Enabled   = $true
+        # Az első kör a setup elején fut. A setup végén egy SYSTEM-ként futó
+        # ütemezett feladat jön létre, ami minden indításkor újra keres, telepít,
+        # szükség esetén újraindít – amíg van frissítés, de legfeljebb ennyiszer:
+        MaxPasses = 5
+    }
+
+    # Win11Debloat – RÖGZÍTETT verzióval. Új verzióra váltás előtt futtasd:
+    #   tools\Test-DebloatConfig.ps1 -Tag latest
+    # Ez kiírja az új Tag + Sha256 értéket és ellenőrzi a configot.
+    Debloat = @{
+        Enabled = $true
+        Tag     = '2026.10.30'
+        Sha256  = '6830BF501D2740C3317133AC0ECDC2A3AB80ED7F6C83E7F0F20DC66AFBF758A7'
+        Config  = 'config\debloat.json'     # a repó gyökeréhez képest
+    }
+
+    Wallpaper = @{
+        # TIPP: töltsd fel a képet a saját GitHub release-edbe, és azt az URL-t írd ide
+        Url  = 'https://wallpapercave.com/wp/zEKwfny.jpg'
+        Path = '%USERPROFILE%\Pictures\wallpaper.jpg'
+    }
+
+    # winget csomagok (pontos ID-k: winget search <név>). Sorrendben települnek.
+    WingetApps = @(
+        'RevoUninstaller.RevoUninstaller',
+        'RARLab.WinRAR',
+        'Notepad++.Notepad++',
+        'Google.Chrome',
+        'Google.GoogleDrive',
+        'OpenWhisperSystems.Signal',
+        'Valve.Steam',
+        'Git.Git',
+        'Discord.Discord',
+        'Vendicated.Vencord',          # a Discord után legyen
+        'Oracle.VirtualBox',
+        'JetBrains.Toolbox',
+        'WinSCP.WinSCP',
+        'HandBrake.HandBrake',
+        'ByteDance.CapCut',
+        'ch.LosslessCut',
+        'Bitwarden.Bitwarden',
+        'Microsoft.VisualStudioCode',
+        'GIMP.GIMP',
+        'AnyDesk.AnyDesk'
+    )
+
+    # Asztali parancsikonok (csak akkor jön létre, ha a cél létezik)
+    Shortcuts = @(
+        @{ Name = 'LosslessCut'; Target = '%LOCALAPPDATA%\Microsoft\WinGet\Packages\ch.LosslessCut_Microsoft.Winget.Source_8wekyb3d8bbwe\LosslessCut.exe' },
+        @{ Name = 'HandBrake';   Target = '%ProgramFiles%\HandBrake\HandBrake.exe' }
+    )
+
+    # NVIDIA app – nincs wingeten. A hivatalos oldalról olvassa ki az aktuális
+    # x64 telepítő linkjét; ha nem sikerül, a FallbackUrl-ről tölt.
+    # A tartalékot verziószám NÉLKÜLI néven tárold, akkor a configon sem kell változtatni.
+    NvidiaApp = @{
+        Enabled         = $true
+        OnlyIfNvidiaGpu = $true
+        PageUrl         = 'https://www.nvidia.com/en-us/software/nvidia-app/'
+        FallbackUrl     = 'https://github.com/miki549/setup-files/releases/download/v1.0/NVIDIA_app.exe'
+        SilentArgs      = '-s'
+    }
+
+    # Egyéb telepítők, amik nincsenek wingeten (Url + csendes kapcsolók)
+    Installers = @(
+        @{
+            Name       = 'XPPen'
+            Url        = 'https://github.com/miki549/setup-files/releases/download/v1.0/XPPen.exe'
+            # A telepítő Inno Setup 6.3-mal készült (ellenőrizve), ezek a csendes kapcsolói:
+            SilentArgs = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'
+            # Ha a driver telepítésekor feljön a "Telepíti ezt az eszközszoftvert?" kérdés,
+            # tedd fel a kiadó tanúsítványát (.cer) és add meg itt (lásd README):
+            TrustCertUrl = ''
+        }
+    )
+
+    # Nyomtatók: a gyártói telepítő helyett csak a driver (.inf) települ, csendben.
+    # Hogyan készítsd el a DriverZipUrl-t: lásd README, "Canon nyomtató" rész.
+    # Amíg a DriverZipUrl üres, ez a lépés kimarad.
+    Printers = @(
+        @{
+            Name         = 'Canon'
+            DriverZipUrl = ''        # pl. https://github.com/miki549/setup-files/releases/download/v1.0/canon-driver.zip
+            DriverName   = ''        # pontos drivernév az .inf-ből, pl. 'Canon TS5300 series'
+            PrinterIp    = ''        # hálózati nyomtatónál az IP; USB-snél hagyd üresen
+        }
+    )
+
+    # Microsoft 365 / Office: winget + Office Deployment Tool XML (magyar nyelvvel)
+    Office = @{
+        Enabled = $true
+        Config  = 'config\office.xml'
+    }
+
+    Power = @{
+        Plan             = 'UltimatePerformance'   # 'UltimatePerformance' | 'HighPerformance' | 'Balanced' | '' (ne nyúljon hozzá)
+        MonitorTimeoutAC = 0                       # perc, 0 = soha
+        StandbyTimeoutAC = 0
+        # Akkumulátoros gépen a fenti sémát és az akkus (DC) beállításokat csak akkor
+        # alkalmazza, ha ez $true. Alapból laptopon nem kapcsolja ki az alvást akkuról.
+        ApplyOnBattery   = $false
+    }
+
+    # A custom\ mappában lévő saját .ps1 scriptek futtatása (ABC sorrendben)
+    CustomScripts = @{
+        Enabled = $true
+        Dir     = 'custom'
+    }
+
+    UpgradeAll  = $true     # a végén: winget upgrade --all
+    RebootAtEnd = $true     # a végén automatikus újraindítás (60 mp visszaszámlálással)
+}

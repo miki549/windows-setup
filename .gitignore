@@ -1,0 +1,5 @@
+# Teszt ISO-k
+*.iso
+
+# Az autounattend.xml-ben a fiók jelszava gyakorlatilag olvasható – publikus repóba ne kerüljön
+autounattend.xml

@@ -1,0 +1,10 @@
+# Windows PowerShell 5.1 miatt: CRLF sorvég a Windowson futó fájloknak
+*.ps1  text eol=crlf
+*.psm1 text eol=crlf
+*.psd1 text eol=crlf
+*.bat  text eol=crlf
+*.xml  text eol=crlf
+*.wsb  text eol=crlf
+*.json text eol=crlf
+*.md   text eol=lf
+*.yml  text eol=lf

@@ -1,0 +1,424 @@
+﻿# ============================================================
+# WinSetup segédmodul – a setup.ps1 és a tools\ scriptek használják
+# Windows PowerShell 5.1 kompatibilis (nincs ?:, ??, -Parallel stb.)
+# ============================================================
+
+# Modulon belül a hibák legyenek megszakítók (a hívó $ErrorActionPreference-e nem öröklődik a modulba)
+$ErrorActionPreference = 'Stop'
+
+$script:LogFile = $null
+$script:State = $null
+$script:StatePath = $null
+$script:Results = New-Object System.Collections.Generic.List[object]
+
+# ------------------------------------------------------------
+# Naplózás
+# ------------------------------------------------------------
+function Initialize-SetupLog {
+    param([Parameter(Mandatory)][string]$Path)
+    $dir = Split-Path -Parent $Path
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    $script:LogFile = $Path
+}
+
+function Write-SetupLog {
+    param(
+        [Parameter(Mandatory)][string]$Message,
+        [ValidateSet('INFO', 'OK', 'WARN', 'ERROR', 'SKIP')][string]$Level = 'INFO'
+    )
+    $line = '{0} [{1}] {2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Level, $Message
+    $color = switch ($Level) { 'OK' { 'Green' } 'WARN' { 'Yellow' } 'ERROR' { 'Red' } 'SKIP' { 'DarkGray' } default { 'Gray' } }
+    Write-Host $line -ForegroundColor $color
+    if ($script:LogFile) { Add-Content -Path $script:LogFile -Value $line -Encoding UTF8 }
+}
+
+# %ProgramData%, %USERPROFILE% stb. kibontása a configban megadott utakban
+function Expand-SetupPath {
+    param([string]$Path)
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $Path }
+    return [Environment]::ExpandEnvironmentVariables($Path)
+}
+
+# ------------------------------------------------------------
+# Állapot (melyik lépés kész) – így újraindítás / újrafuttatás után
+# a kész lépéseket kihagyja
+# ------------------------------------------------------------
+function Initialize-SetupState {
+    param([Parameter(Mandatory)][string]$Path)
+    $script:StatePath = $Path
+    $script:State = @{}
+    if (Test-Path $Path) {
+        try {
+            $raw = Get-Content -Path $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($p in $raw.PSObject.Properties) { $script:State[$p.Name] = $p.Value }
+        } catch {
+            Write-SetupLog "Serult state.json, elolrol kezdem: $($_.Exception.Message)" 'WARN'
+            $script:State = @{}
+        }
+    }
+}
+
+function Save-SetupState {
+    ($script:State | ConvertTo-Json -Depth 5) | Set-Content -Path $script:StatePath -Encoding UTF8
+}
+
+function Get-SetupStateValue {
+    param([string]$Key)
+    if ($script:State.ContainsKey($Key)) { return $script:State[$Key] }
+    return $null
+}
+
+function Set-SetupStateValue {
+    param([string]$Key, $Value)
+    $script:State[$Key] = $Value
+    Save-SetupState
+}
+
+function Test-StepDone {
+    param([string]$Name)
+    return ($script:State.ContainsKey("step:$Name") -and $script:State["step:$Name"] -eq 'done')
+}
+
+# Egy lépés futtatása: ha már kész, kihagyja; hibánál naplóz és megy tovább.
+# A scriptblock visszatérhet 'SKIP: indok' stringgel, ha szándékosan kihagy valamit.
+function Invoke-SetupStep {
+    param(
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][scriptblock]$Action,
+        [switch]$AlwaysRun
+    )
+    if (-not $AlwaysRun -and (Test-StepDone $Name)) {
+        Write-SetupLog "$Name - mar kesz, kihagyva" 'SKIP'
+        $script:Results.Add([pscustomobject]@{ Step = $Name; Status = 'korabban kesz'; Detail = '' })
+        return
+    }
+    Write-SetupLog ">>> $Name"
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        $out = & $Action
+        $skip = @($out) | Where-Object { $_ -is [string] -and $_ -like 'SKIP:*' } | Select-Object -First 1
+        if ($skip) {
+            $reason = $skip.Substring(5).Trim()
+            Write-SetupLog "$Name - kihagyva: $reason" 'SKIP'
+            $script:Results.Add([pscustomobject]@{ Step = $Name; Status = 'kihagyva'; Detail = $reason })
+        } else {
+            Write-SetupLog ("{0} - kesz ({1:n0} mp)" -f $Name, $sw.Elapsed.TotalSeconds) 'OK'
+            $script:Results.Add([pscustomobject]@{ Step = $Name; Status = 'OK'; Detail = '' })
+        }
+        $script:State["step:$Name"] = 'done'
+        Save-SetupState
+    } catch {
+        $msg = $_.Exception.Message
+        Write-SetupLog "$Name - HIBA: $msg" 'ERROR'
+        $script:Results.Add([pscustomobject]@{ Step = $Name; Status = 'HIBA'; Detail = $msg })
+    }
+}
+
+function Get-SetupResults { return $script:Results }
+
+# ------------------------------------------------------------
+# Letöltés (progress bar nélkül – PS 5.1-ben az a fő lassító)
+# ------------------------------------------------------------
+function Invoke-SetupDownload {
+    param(
+        [Parameter(Mandatory)][string]$Url,
+        [Parameter(Mandatory)][string]$OutFile,
+        [int]$Retries = 3
+    )
+    $dir = Split-Path -Parent $OutFile
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    $old = $ProgressPreference
+    $ProgressPreference = 'SilentlyContinue'
+    try {
+        for ($i = 1; $i -le $Retries; $i++) {
+            try {
+                Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' -TimeoutSec 900
+                if ((Test-Path $OutFile) -and (Get-Item $OutFile).Length -gt 0) {
+                    $mb = [math]::Round((Get-Item $OutFile).Length / 1MB, 1)
+                    Write-SetupLog "Letoltve: $Url ($mb MB)"
+                    return $OutFile
+                }
+                throw 'ures fajl'
+            } catch {
+                if ($i -eq $Retries) { throw "Letoltes sikertelen ($Url): $($_.Exception.Message)" }
+                Write-SetupLog "Letoltes hiba ($i/$Retries), ujraprobalom: $($_.Exception.Message)" 'WARN'
+                Start-Sleep -Seconds (5 * $i)
+            }
+        }
+    } finally {
+        $ProgressPreference = $old
+    }
+}
+
+function Wait-Internet {
+    param([int]$TimeoutSeconds = 600)
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        try {
+            $r = Invoke-WebRequest -Uri 'https://github.com' -Method Head -UseBasicParsing -TimeoutSec 10
+            if ($r.StatusCode -lt 500) { return $true }
+        } catch { }
+        Write-SetupLog 'Nincs internet, varok...' 'WARN'
+        Start-Sleep -Seconds 10
+    }
+    return $false
+}
+
+# ------------------------------------------------------------
+# Telepítők futtatása
+# ------------------------------------------------------------
+# 0 = siker, 3010 / 1641 = siker, újraindítás kell
+$script:SuccessExitCodes = @(0, 3010, 1641)
+
+# Folyamat indítása és várakozás CSAK erre a folyamatra.
+# (A Start-Process -Wait a gyerekfolyamatokat is megvárja: ha egy telepítő a végén
+#  elindítja a programot – pl. tálcaikon –, a setup örökre ott ragadna.)
+function Start-SetupProcess {
+    param(
+        [Parameter(Mandatory)][string]$FilePath,
+        $ArgumentList,
+        [string]$WorkingDirectory,
+        [switch]$NoNewWindow,
+        [int]$TimeoutMinutes = 60
+    )
+    $params = @{ FilePath = $FilePath; PassThru = $true }
+    if ($ArgumentList) { $params.ArgumentList = $ArgumentList }
+    if ($WorkingDirectory) { $params.WorkingDirectory = $WorkingDirectory }
+    if ($NoNewWindow) { $params.NoNewWindow = $true }
+    $p = Start-Process @params
+    $null = $p.Handle   # enélkül PS 5.1-ben az ExitCode üres maradhat
+    if (-not $p.WaitForExit($TimeoutMinutes * 60 * 1000)) {
+        throw ("{0}: nem fejezodott be {1} perc alatt" -f (Split-Path -Leaf $FilePath), $TimeoutMinutes)
+    }
+    return $p
+}
+
+function Invoke-Installer {
+    param(
+        [Parameter(Mandatory)][string]$FilePath,
+        [string]$Arguments = '',
+        [string]$WorkingDirectory
+    )
+    $p = Start-SetupProcess -FilePath $FilePath -ArgumentList $Arguments -WorkingDirectory $WorkingDirectory
+    if ($script:SuccessExitCodes -notcontains $p.ExitCode) {
+        throw ("{0} exit code: {1} (0x{2:X8})" -f (Split-Path -Leaf $FilePath), $p.ExitCode, $p.ExitCode)
+    }
+    if ($p.ExitCode -ne 0) { Write-SetupLog "$(Split-Path -Leaf $FilePath): ujrainditas szukseges (exit $($p.ExitCode))" 'WARN' }
+    return $p.ExitCode
+}
+
+function Test-PendingReboot {
+    $keys = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired',
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
+    )
+    foreach ($k in $keys) { if (Test-Path $k) { return $true } }
+    return $false
+}
+
+# ------------------------------------------------------------
+# PowerShell Gallery modulok (NuGet provider + megbízható PSGallery)
+# ------------------------------------------------------------
+function Install-GalleryModule {
+    param([Parameter(Mandatory)][string]$Name)
+    if (Get-Module -ListAvailable -Name $Name) { Import-Module $Name -Force; return }
+    if (-not (Get-PackageProvider -ListAvailable -Name NuGet -ErrorAction SilentlyContinue | Where-Object { $_.Version -ge [version]'2.8.5.201' })) {
+        Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope AllUsers | Out-Null
+    }
+    if ((Get-PSRepository -Name PSGallery).InstallationPolicy -ne 'Trusted') {
+        Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+    }
+    Install-Module -Name $Name -Force -Scope AllUsers -AllowClobber
+    Import-Module $Name -Force
+}
+
+# ------------------------------------------------------------
+# winget
+# ------------------------------------------------------------
+function Get-WingetExe {
+    $cmd = Get-Command winget.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $pkg = Get-AppxPackage -Name Microsoft.DesktopAppInstaller -ErrorAction SilentlyContinue | Sort-Object Version -Descending | Select-Object -First 1
+    if ($pkg) {
+        $exe = Join-Path $pkg.InstallLocation 'winget.exe'
+        if (Test-Path $exe) { return $exe }
+    }
+    return $null
+}
+
+# Friss gépen a winget gyakran még nincs regisztrálva; ez telepíti/javítja.
+function Initialize-Winget {
+    Install-GalleryModule -Name Microsoft.WinGet.Client
+    # A kimenetet naplózzuk, hogy ne keveredjen a függvény visszatérési értékébe
+    $repair = Repair-WinGetPackageManager -AllUsers -Latest -Force | Out-String
+    if ($repair.Trim()) { Write-SetupLog "Repair-WinGetPackageManager: $($repair.Trim())" }
+    for ($i = 0; $i -lt 30; $i++) {
+        $exe = Get-WingetExe
+        if ($exe) {
+            & $exe source update --disable-interactivity | Out-Null
+            Write-SetupLog "winget: $exe ($(& $exe --version))"
+            return $exe
+        }
+        Start-Sleep -Seconds 5
+    }
+    throw 'A winget nem erheto el a javitas utan sem.'
+}
+
+function Test-WingetPackageInstalled {
+    param([Parameter(Mandatory)][string]$Winget, [Parameter(Mandatory)][string]$Id)
+    & $Winget list --id $Id --exact --accept-source-agreements --disable-interactivity | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Install-WingetPackage {
+    param(
+        [Parameter(Mandatory)][string]$Winget,
+        [Parameter(Mandatory)][string]$Id,
+        [string]$Override
+    )
+    if (Test-WingetPackageInstalled -Winget $Winget -Id $Id) { return 'SKIP: mar telepitve' }
+    $wingetArgs = @('install', '--id', $Id, '--exact', '--source', 'winget', '--silent',
+        '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+    if ($Override) { $wingetArgs += @('--override', $Override) }
+    & $Winget @wingetArgs | Out-Host
+    $code = $LASTEXITCODE
+    if ($code -ne 0) {
+        # Néhány kód (pl. "újraindítás kell a befejezéshez") valójában sikeres telepítést jelent,
+        # ezért a kód helyett azt nézzük, hogy fent van-e.
+        if (Test-WingetPackageInstalled -Winget $Winget -Id $Id) {
+            Write-SetupLog ("{0}: exit 0x{1:X8}, de telepitve van" -f $Id, $code) 'WARN'
+            return
+        }
+        throw ("winget install {0} sikertelen: 0x{1:X8}" -f $Id, $code)
+    }
+}
+
+# ------------------------------------------------------------
+# NVIDIA app – a hivatalos oldalról olvassa ki az aktuális x64 linket
+# ------------------------------------------------------------
+function Resolve-NvidiaAppUrl {
+    param([Parameter(Mandatory)][string]$PageUrl)
+    $old = $ProgressPreference
+    $ProgressPreference = 'SilentlyContinue'
+    try {
+        $html = (Invoke-WebRequest -Uri $PageUrl -UseBasicParsing -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' -TimeoutSec 60).Content
+    } finally { $ProgressPreference = $old }
+    $found = [regex]::Matches($html, 'https://us\.download\.nvidia\.com/nvapp/client/[^"''\s<>]+?\.exe') |
+        ForEach-Object { $_.Value } | Where-Object { $_ -notmatch 'arm64' } | Select-Object -Unique
+    if (-not $found) { return $null }
+    # Ha több verzió is van az oldalon, a legmagasabb verziószámút választjuk
+    $best = $found | Sort-Object {
+        $m = [regex]::Match($_, 'v(\d+(?:\.\d+)+)')
+        if ($m.Success) { [version]$m.Groups[1].Value } else { [version]'0.0' }
+    } -Descending | Select-Object -First 1
+    return $best
+}
+
+function Test-NvidiaGpu {
+    return [bool](Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'NVIDIA' })
+}
+
+# ------------------------------------------------------------
+# Nyomtató: driver csomag (.inf) telepítése + opcionálisan hálózati nyomtató
+# ------------------------------------------------------------
+function Install-PrinterPackage {
+    param(
+        [Parameter(Mandatory)][string]$ZipPath,
+        [Parameter(Mandatory)][string]$ExtractDir,
+        [string]$DriverName,
+        [string]$PrinterName,
+        [string]$PrinterIp
+    )
+    if (Test-Path $ExtractDir) { Remove-Item $ExtractDir -Recurse -Force }
+    Expand-Archive -Path $ZipPath -DestinationPath $ExtractDir -Force
+    $infs = Get-ChildItem -Path $ExtractDir -Recurse -Filter *.inf
+    if (-not $infs) { throw "Nincs .inf fajl a csomagban: $ZipPath" }
+    foreach ($inf in $infs) {
+        $out = & pnputil.exe /add-driver $inf.FullName /install
+        Write-SetupLog "pnputil $($inf.Name): exit $LASTEXITCODE"
+        if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) { Write-SetupLog ($out | Out-String) 'WARN' }
+    }
+    if ($DriverName) {
+        if (-not (Get-PrinterDriver -Name $DriverName -ErrorAction SilentlyContinue)) {
+            Add-PrinterDriver -Name $DriverName
+        }
+    }
+    if ($PrinterIp) {
+        if (-not $DriverName) { throw 'Halozati nyomtatohoz a DriverName is kell.' }
+        $port = "IP_$PrinterIp"
+        if (-not (Get-PrinterPort -Name $port -ErrorAction SilentlyContinue)) {
+            Add-PrinterPort -Name $port -PrinterHostAddress $PrinterIp
+        }
+        if (-not (Get-Printer -Name $PrinterName -ErrorAction SilentlyContinue)) {
+            Add-Printer -Name $PrinterName -DriverName $DriverName -PortName $port
+        }
+    }
+}
+
+# ------------------------------------------------------------
+# Energiaséma – fix cél-GUID-dal duplikál, így idempotens és nem függ
+# a séma (lokalizált) nevétől
+# ------------------------------------------------------------
+$script:PowerPlans = @{
+    'UltimatePerformance' = @{ Source = 'e9a42b02-d5df-448d-aa00-03f14749eb61'; Copy = '6d1b4a7e-2f0c-4c8e-9b5a-57e7a1c0d3f1' }
+    'HighPerformance'     = @{ Source = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'; Copy = $null }
+    'Balanced'            = @{ Source = '381b4222-f694-41f0-9685-ff5bb260df2e'; Copy = $null }
+}
+
+function Set-SetupPowerPlan {
+    param([Parameter(Mandatory)][string]$Plan)
+    if (-not $script:PowerPlans.ContainsKey($Plan)) { throw "Ismeretlen energiaseme: $Plan" }
+    $def = $script:PowerPlans[$Plan]
+    $guid = $def.Source
+    if ($def.Copy) {
+        $guid = $def.Copy
+        $list = (& powercfg.exe /list) -join "`n"
+        if ($list -notmatch [regex]::Escape($guid)) {
+            $out = & powercfg.exe /duplicatescheme $def.Source $guid
+            if ($LASTEXITCODE -ne 0) { throw "powercfg /duplicatescheme sikertelen: $($out | Out-String)" }
+        }
+    }
+    $out = & powercfg.exe /setactive $guid
+    if ($LASTEXITCODE -ne 0) { throw "powercfg /setactive $guid sikertelen: $($out | Out-String)" }
+    $active = (& powercfg.exe /getactivescheme) -join ' '
+    if ($active -notmatch [regex]::Escape($guid)) { throw "Az aktiv seme nem valtozott: $active" }
+}
+
+function Test-HasBattery {
+    return [bool](Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
+}
+
+# ------------------------------------------------------------
+# Ütemezett feladatok: folytatás bejelentkezéskor, ill. Windows Update körök
+# ------------------------------------------------------------
+$script:ResumeTaskName = 'WinSetup-Resume'
+$script:UpdateTaskName = 'WinSetup-WindowsUpdate'
+
+function Register-ResumeTask {
+    param([Parameter(Mandatory)][string]$ScriptPath, [string]$ExtraArgs = '')
+    $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`" $ExtraArgs"
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
+    Register-ScheduledTask -TaskName $script:ResumeTaskName -Action $action -Trigger $trigger -Principal $principal -Force | Out-Null
+}
+
+function Unregister-ResumeTask {
+    Unregister-ScheduledTask -TaskName $script:ResumeTaskName -Confirm:$false -ErrorAction SilentlyContinue
+}
+
+function Register-UpdateTask {
+    param([Parameter(Mandatory)][string]$ScriptPath, [string]$ExtraArgs = '')
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`" -UpdatesOnly $ExtraArgs"
+    $trigger = New-ScheduledTaskTrigger -AtStartup
+    $trigger.Delay = 'PT2M'
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 4)
+    Register-ScheduledTask -TaskName $script:UpdateTaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+}
+
+function Unregister-UpdateTask {
+    Unregister-ScheduledTask -TaskName $script:UpdateTaskName -Confirm:$false -ErrorAction SilentlyContinue
+}
+
+Export-ModuleMember -Function *
