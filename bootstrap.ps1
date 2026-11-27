@@ -6,7 +6,10 @@
     1. Ha bármelyik meghajtón (pl. a telepítő pendrive-on) van windows-setup\setup.ps1,
        azt használja.
     2. Különben letölti a repót a GitHubról a %ProgramData%\WinSetup\repo mappába.
-    Ezután futtatja a setup.ps1-et.
+    3. A setup.ps1-et KÜLÖN, LÁTHATÓ ablakban indítja (színes napló), ami a végén
+       nyitva marad. A bootstrap nem vár rá, így a hívó (pl. a generátor FirstLogon
+       scriptje) a saját lépéseit is befejezheti.
+    Ha hiba van, megnyitja a naplóját a Jegyzettömbben.
 
     Az autounattend.xml "FirstLogon" scriptjébe ennek a fájlnak a TELJES tartalmát
     másold be (lásd docs\autounattend.md). Már telepített gépen:
@@ -23,11 +26,19 @@ $ProgressPreference = 'SilentlyContinue'
 
 $work = Join-Path $env:ProgramData 'WinSetup'
 $repoDir = Join-Path $work 'repo'
+$logFile = Join-Path $work 'bootstrap.log'
 New-Item -ItemType Directory -Path $work -Force | Out-Null
-Start-Transcript -Path (Join-Path $work 'bootstrap.log') -Append | Out-Null
+
+function Write-BootstrapLog([string]$Message) {
+    $line = '{0} {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
+    Write-Host $line
+    Add-Content -Path $logFile -Value $line -Encoding UTF8
+}
 
 try {
-    # --- 1) Helyi példány (pendrive) --------------------------------------
+    Write-BootstrapLog 'Bootstrap indul'
+
+    # --- 1) Helyi példány (pendrive / teszt ISO) -----------------------------
     $setup = $null
     foreach ($d in [IO.DriveInfo]::GetDrives()) {
         if (-not $d.IsReady) { continue }
@@ -35,9 +46,9 @@ try {
         if (Test-Path $candidate) { $setup = $candidate; break }
     }
 
-    # --- 2) Letöltés GitHubról ---------------------------------------------
+    # --- 2) Letöltés GitHubról -------------------------------------------------
     if ($setup) {
-        Write-Host "Helyi setup: $setup"
+        Write-BootstrapLog "Helyi setup: $setup"
     } else {
         $zipUrl = "https://github.com/$Repo/archive/$Ref.zip"
         $zip = Join-Path $work 'repo.zip'
@@ -47,7 +58,7 @@ try {
                 Invoke-WebRequest -Uri $zipUrl -OutFile $zip -UseBasicParsing -TimeoutSec 120
                 $ok = $true; break
             } catch {
-                Write-Host "Letoltes sikertelen ($i/60): $($_.Exception.Message) - varok 10 mp-et..."
+                Write-BootstrapLog "Letoltes sikertelen ($i/60): $($_.Exception.Message) - varok 10 mp-et..."
                 Start-Sleep -Seconds 10
             }
         }
@@ -61,13 +72,16 @@ try {
         Move-Item -Path $top.FullName -Destination $repoDir
         Remove-Item $tmp, $zip -Recurse -Force -ErrorAction SilentlyContinue
         $setup = Join-Path $repoDir 'setup.ps1'
+        Write-BootstrapLog "Letoltve: $setup"
     }
 
-    # --- 3) Futtatás --------------------------------------------------------
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $setup
+    # --- 3) Indítás saját, látható ablakban -------------------------------------
+    # -NoExit: a végén (vagy hibánál) nyitva marad, látszik az összefoglaló
+    $argList = @('-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "`"$setup`"")
+    Start-Process -FilePath 'powershell.exe' -ArgumentList $argList -WindowStyle Normal
+    Write-BootstrapLog 'Setup elinditva kulon ablakban.'
 } catch {
-    Write-Host "BOOTSTRAP HIBA: $($_.Exception.Message)" -ForegroundColor Red
-    Start-Sleep -Seconds 30
-} finally {
-    Stop-Transcript | Out-Null
+    Write-BootstrapLog "BOOTSTRAP HIBA: $($_.Exception.Message)"
+    Start-Process -FilePath 'notepad.exe' -ArgumentList "`"$logFile`""
 }
+

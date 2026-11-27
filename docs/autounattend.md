@@ -32,6 +32,9 @@ A `bootstrap.ps1` két forrást keres, ebben a sorrendben:
 
 - Ha a fiókhoz jelszót adsz meg, az az XML-ben gyakorlatilag olvasható formában van. Ezért ha
   az `autounattend.xml`-t verziózod, csak privát helyen tárold.
+- Első bejelentkezéskor a generátor egy ablakban folyamatjelzőt mutat („Do not close this window”), a setup
+  pedig **külön ablakban, színes naplóval** indul. Ez a végén nyitva marad (összefoglaló), és 60 mp múlva
+  újraindul a gép. Ha a bootstrap hibát kap (pl. nem tud letölteni), a naplóját megnyitja a Jegyzettömbben.
 - Az első bejelentkezés után a setup magától fut. Ha közben újraindul a gép, a következő
   bejelentkezéskor folytatja. A végén újraindít, és a maradék Windows frissítéseket egy
   SYSTEM-ként futó ütemezett feladat telepíti, bejelentkezés nélkül.

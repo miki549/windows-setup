@@ -36,7 +36,7 @@ if (-not $ConfigPath) { $ConfigPath = Join-Path $RepoRoot 'config\setup.psd1' }
 
 # --- Windows PowerShell 5.1 + rendszergazda kell ----------------------------
 if ($PSVersionTable.PSEdition -eq 'Core') {
-    $fwd = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+    $fwd = @('-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
     foreach ($k in $PSBoundParameters.Keys) {
         if ($PSBoundParameters[$k] -is [switch]) { if ($PSBoundParameters[$k]) { $fwd += "-$k" } }
         else { $fwd += @("-$k", "`"$($PSBoundParameters[$k])`"") }
@@ -46,7 +46,7 @@ if ($PSVersionTable.PSEdition -eq 'Core') {
 }
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
-    $fwd = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+    $fwd = @('-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
     foreach ($k in $PSBoundParameters.Keys) {
         if ($PSBoundParameters[$k] -is [switch]) { if ($PSBoundParameters[$k]) { $fwd += "-$k" } }
         else { $fwd += @("-$k", "`"$($PSBoundParameters[$k])`"") }

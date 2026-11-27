@@ -397,7 +397,7 @@ $script:UpdateTaskName = 'WinSetup-WindowsUpdate'
 function Register-ResumeTask {
     param([Parameter(Mandatory)][string]$ScriptPath, [string]$ExtraArgs = '')
     $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`" $ExtraArgs"
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$ScriptPath`" $ExtraArgs"
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
     Register-ScheduledTask -TaskName $script:ResumeTaskName -Action $action -Trigger $trigger -Principal $principal -Force | Out-Null
