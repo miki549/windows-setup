@@ -166,6 +166,8 @@ try {
     if ($p.WallpaperUrl) { $base.Wallpaper.Url = $p.WallpaperUrl }
     $base.Office.Enabled = [bool]$p.Office.Enabled
     if (-not $p.Printer.Canon) { $base.ManualInstallers = @() }
+    # A saját scriptek kiválasztott, sorrendezett listája (a GUI állítja). Üres = egyik sem fut.
+    $base.CustomScripts.Order = @($p.CustomScripts)
 
     $header = "# ============================================================`r`n" +
               "# A grafikus konfiguratorral (Build-WinSetupUSB.ps1) generalt beallitasok.`r`n" +

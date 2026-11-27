@@ -119,10 +119,13 @@
         ApplyOnBattery   = $false
     }
 
-    # A custom\ mappában lévő saját .ps1 scriptek futtatása (ABC sorrendben)
+    # A custom\ mappában lévő saját .ps1 scriptek futtatása.
+    # Order: ha megadod, CSAK a felsorolt scriptek futnak, EBBEN a sorrendben (a grafikus
+    # konfigurátor ezt állítja). Ha nincs Order, minden .ps1 fut, fájlnév szerinti sorrendben.
     CustomScripts = @{
         Enabled = $true
         Dir     = 'custom'
+        # Order = @('10-elso.ps1', '20-masodik.ps1')
     }
 
     # Kézi telepítők: a setup LEGVÉGÉN indulnak, minden automatikus lépés után.

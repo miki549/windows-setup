@@ -23,6 +23,8 @@ kész, bootolható, személyre szabott Windows 11 telepítő pendrive-ot. Nem ke
      bármit ki- vagy bevehetsz. Új programot a `config\catalog.psd1`-be felvéve fog megjelenni itt.
    - **Office:** be/ki, verzió (termék), nyelvek (magyar/angol) és appok (Word, Excel...).
    - **Egyéb:** Canon nyomtató kell-e, Store/Edge levétele a tálcáról, háttérkép URL.
+   - **Saját scriptek:** a `custom` mappa `.ps1` fájljai – kipipálod, melyik fusson, és
+     beállítod a futási sorrendet (a fájlnév helyett ez dönt).
    - **Fiók és ISO:** a helyi rendszergazda neve, jelszava (üres = nincs jelszó, automatikus
      bejelentkezés), és a Windows 11 ISO útvonala.
    - **Pendrive:** a cél USB-meghajtó (csak USB-k jelennek meg). Ha most dugtad be: **Frissítés**.

@@ -57,6 +57,25 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <TextBox x:Name="WallpaperUrl" Width="480" HorizontalAlignment="Left"/>
         </StackPanel>
       </TabItem>
+      <TabItem Header="Saját scriptek">
+        <Grid Margin="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock TextWrapping="Wrap" Margin="0,0,0,6"
+              Text="A custom mappa .ps1 scriptjei. Pipáld ki, melyik fusson, és a jobb oldali gombokkal állítsd a sorrendet (felülről lefelé fut). A programok, a nyomtató és az Office után, az újraindítás előtt futnak."/>
+            <ListBox x:Name="CustomList" Height="340"/>
+            <TextBlock x:Name="CustomEmpty" Foreground="#888" Margin="0,6,0,0"
+              Text="(nincs .ps1 a custom mappában – tegyél bele egyet, és indítsd újra a konfigurátort)"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Margin="10,28,0,0">
+            <Button x:Name="CustomUp" Content="Fel" Width="80" Margin="0,0,0,6"/>
+            <Button x:Name="CustomDown" Content="Le" Width="80"/>
+          </StackPanel>
+        </Grid>
+      </TabItem>
       <TabItem Header="Fiók és ISO">
         <StackPanel Margin="12">
           <TextBlock Text="Felhasználónév (helyi rendszergazda):" Margin="0,4,0,2"/>
@@ -133,6 +152,29 @@ foreach ($oa in $catalog.OfficeApps) {
     [void]$oappPanel.Children.Add($cb); $script:OfficeAppChecks += $cb
 }
 
+# --- Saját scriptek listája (custom\*.ps1) ----------------------------------
+$customList = Ctl 'CustomList'
+$customFiles = @(Get-ChildItem -Path (Join-Path $RepoRoot 'custom') -Filter '*.ps1' -File -ErrorAction SilentlyContinue | Sort-Object Name)
+foreach ($f in $customFiles) {
+    $cb = New-Object System.Windows.Controls.CheckBox
+    $cb.Content = $f.Name; $cb.Tag = $f.Name; $cb.IsChecked = $true
+    [void]$customList.Items.Add($cb)
+}
+if ($customFiles.Count -gt 0) { (Ctl 'CustomEmpty').Visibility = 'Collapsed' }
+function Move-CustomItem([int]$Delta) {
+    $lb = Ctl 'CustomList'
+    $i = $lb.SelectedIndex
+    if ($i -lt 0) { return }
+    $j = $i + $Delta
+    if ($j -lt 0 -or $j -ge $lb.Items.Count) { return }
+    $item = $lb.Items[$i]
+    $lb.Items.RemoveAt($i)
+    $lb.Items.Insert($j, $item)
+    $lb.SelectedIndex = $j
+}
+(Ctl 'CustomUp').Add_Click({ Move-CustomItem -1 })
+(Ctl 'CustomDown').Add_Click({ Move-CustomItem 1 })
+
 # --- Windows ISO automatikus megtalálása -------------------------------------
 $downloads = Join-Path $env:USERPROFILE 'Downloads'
 try { $downloads = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }
@@ -186,6 +228,8 @@ Update-UsbList
         if ((Ctl 'UnpinEdge').IsChecked) { $unpin += 'Microsoft Edge' }
         $prodIdx = (Ctl 'OfficeProduct').SelectedIndex; if ($prodIdx -lt 0) { $prodIdx = 0 }
         $prod = $catalog.OfficeProducts[$prodIdx]
+        $customSelected = @()
+        foreach ($it in (Ctl 'CustomList').Items) { if ($it.IsChecked) { $customSelected += [string]$it.Tag } }
         $prof = [ordered]@{
             AccountName     = $account
             AccountPassword = (Ctl 'AccountPassword').Password
@@ -202,6 +246,7 @@ Update-UsbList
                 Apps      = @($script:OfficeAppChecks | Where-Object { $_.IsChecked } | ForEach-Object { [string]$_.Tag })
             }
             Printer         = [ordered]@{ Canon = [bool](Ctl 'CanonPrinter').IsChecked }
+            CustomScripts   = $customSelected
         }
 
         $msg = "Biztosan elkészítsem a pendrive-ot?`n`nA(z) $diskNum. lemez MINDEN adata törlődik.`n$($selApps.Count) program, Office: $($prod.Name)."

@@ -331,10 +331,22 @@ if ($cfg.Power) {
 }
 
 # --- Saját scriptek (custom\*.ps1) ---------------------------------------
+# Sorrend + kiválasztás: ha a configban van CustomScripts.Order, AZ dönti el, mely scriptek
+# futnak és milyen sorrendben (ezt a grafikus konfigurátor állítja). Ha nincs Order, minden
+# .ps1 fut, fájlnév szerinti sorrendben.
 if ($cfg.CustomScripts.Enabled) {
     $customDir = Resolve-RepoPath $cfg.CustomScripts.Dir
     if (Test-Path $customDir) {
-        foreach ($f in (Get-ChildItem -Path $customDir -Filter '*.ps1' -File | Sort-Object Name)) {
+        $customFiles = @(Get-ChildItem -Path $customDir -Filter '*.ps1' -File)
+        if ($cfg.CustomScripts.Contains('Order') -and $null -ne $cfg.CustomScripts.Order) {
+            $orderedCustom = foreach ($name in @($cfg.CustomScripts.Order)) {
+                $hit = $customFiles | Where-Object { $_.Name -eq $name } | Select-Object -First 1
+                if ($hit) { $hit } else { Write-SetupLog "Custom: a listaban megadott '$name' nincs meg a mappaban" 'WARN' }
+            }
+        } else {
+            $orderedCustom = $customFiles | Sort-Object Name
+        }
+        foreach ($f in $orderedCustom) {
             Invoke-SetupStep "Custom: $($f.Name)" {
                 # Külön folyamatban fut, így egy 'exit' a scriptben nem állítja le a setupot
                 $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$($f.FullName)`"")

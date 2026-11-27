@@ -1,13 +1,22 @@
 # custom/ – saját lépések
 
 Az ide tett `.ps1` fájlokat a setup a programok, a nyomtató, az Office és az energiaséma
-után futtatja, **fájlnév szerinti ABC sorrendben**. Ezért érdemes számmal kezdeni őket:
+után futtatja. A sorrendet kétféleképp adhatod meg:
+
+- **Grafikus konfigurátorral** (`tools\Build-WinSetupUSB.ps1`, „Saját scriptek” fül): ott
+  kipipálod, melyik fusson, és átrendezed a sorrendet. Ilyenkor a config `CustomScripts.Order`
+  listája dönt, nem a fájlnév.
+- **Kézzel / fájlnév szerint:** ha nincs `Order` a configban, minden `.ps1` fut, **fájlnév
+  szerinti ABC sorrendben**. Ezért érdemes számmal kezdeni őket:
 
 ```
 custom/
   10-git-config.ps1
   20-valami-mas.ps1
 ```
+
+Kiindulásnak van egy sablon: **`00-sajat-parancs.ps1.example`**. Nevezd át `.ps1`-re, és írd
+bele a parancsodat. (A `.ps1.example` szándékosan nem fut, amíg át nem nevezed.)
 
 Szabályok:
 
@@ -19,8 +28,10 @@ Szabályok:
 - A sikeresen lefutott scriptet a setup megjegyzi (`state.json`), újrafuttatáskor kihagyja.
   Ha mégis újra kell futtatni: `setup.ps1 -Reset`, vagy töröld a `"step:Custom: <fájlnév>"`
   sort a `%ProgramData%\WinSetup\state.json`-ból.
-- A scriptnek **felügyelet nélkül** kell lefutnia: ha bemenetre vár (menü, `Read-Host`,
-  "Press any key"), a setup ott megáll.
+- Alapesetben a scriptnek **felügyelet nélkül** kell lefutnia. Ha viszont szándékosan egy
+  interaktív programot indítasz (amit végig kell kattintani/kilépni belőle), az is működik:
+  a setup megvárja, amíg a folyamat véget ér, és csak utána megy tovább. Ne feledd, hogy ez a
+  lépés a nyomtató és az Office után, de az újraindítás előtt fut.
 - Munkakönyvtárként ez a mappa van beállítva, így a mellé tett fájlokat relatív úttal is eléred.
 - Ha a repó publikus, az ide tett fájlok is publikusak.
 
