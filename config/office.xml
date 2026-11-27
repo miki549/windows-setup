@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Microsoft 365 Apps telepítési beállítás (Office Deployment Tool XML).
+  Office telepítési beállítás (Office Deployment Tool XML).
   A setup a winget Microsoft.Office csomagjának adja át, override-ként: /configure (ez a fájl)
 
-  Product ID az előfizetéstől függ:
-    O365ProPlusRetail    – Microsoft 365 Apps for enterprise (munkahelyi/egyetemi fiók)
-    O365HomePremRetail   – Microsoft 365 Personal / Family
+  Telepített appok: Word, Excel, PowerPoint, Access. Minden más ki van zárva (ExcludeApp).
+  Product ID: ProPlusRetail = Office Professional Plus 2016 (bolti), licenc kell hozzá.
   Grafikus szerkesztő a további opciókhoz: https://config.office.com
 -->
 <Configuration>
   <Add OfficeClientEdition="64" Channel="Current">
-    <Product ID="O365ProPlusRetail">
+    <Product ID="ProPlusRetail">
       <Language ID="hu-hu" />
       <Language ID="en-us" />
       <ExcludeApp ID="Groove" />
       <ExcludeApp ID="Lync" />
+      <ExcludeApp ID="OneDrive" />
+      <ExcludeApp ID="OneNote" />
+      <ExcludeApp ID="Outlook" />
+      <ExcludeApp ID="Publisher" />
+      <ExcludeApp ID="Teams" />
     </Product>
   </Add>
   <RemoveMSI />
