@@ -56,12 +56,14 @@ visszaállítási pont és újraindítás nélkül).
 9. NVIDIA app: az aktuális telepítő linkjét a hivatalos oldalról olvassa ki, és csendben telepít
    (`-s`). Ha nem sikerül, a tartalék URL-ről tölt. NVIDIA GPU nélkül kihagyja.
 10. Egyedi telepítők (XPPen: Inno Setup, `/VERYSILENT`).
-11. Nyomtató driver `pnputil`-lal, opcionálisan hálózati nyomtató felvétele.
+11. Nyomtató driver `pnputil`-lal, ha a `Printers` listában van ilyen (most üres).
 12. Microsoft 365: `winget install Microsoft.Office --override "/configure config\office.xml"`.
 13. Energiaséma és időzítések. Akkumulátoros gépen alapból csak a hálózati (AC) értékeket állítja.
 14. `custom\*.ps1` scriptek ABC sorrendben.
 15. `winget upgrade --all`.
-16. Összefoglaló az asztalra (`setup_osszefoglalo.txt`, `setup_log.txt`). A maradék Windows
+16. **Kézi telepítők** (most a Canon): letölti, elindítja, és megvárja, amíg végigkattintod.
+    Szándékosan ez az utolsó telepítési lépés.
+17. Összefoglaló az asztalra (`setup_osszefoglalo.txt`, `setup_log.txt`). A maradék Windows
     frissítésekhez létrehoz egy SYSTEM-ként futó, indításkor induló feladatot, ami addig
     frissít és indít újra, amíg van frissítés (legfeljebb `MaxPasses` kör), aztán törli magát.
     Végül újraindítás 60 mp múlva (megszakítás: `shutdown /a`).
@@ -82,19 +84,18 @@ Szinte minden a `config\setup.psd1`-ben van, kommentekkel:
 - **Saját lépések:** `.ps1` a `custom\` mappába → [custom/README.md](custom/README.md).
 - **Debloat:** [docs/debloat.md](docs/debloat.md).
 
-### Canon nyomtató
+### Canon nyomtató (TS3300 / TS3351)
 
-A Canon telepítője nem tud csendben futni, ezért csak a drivert telepítjük:
+A Canon telepítője nem tud csendben futni, ezért **kézi telepítőként** szerepel a
+`ManualInstallers` listában. A setup a **legvégén**, minden automatikus lépés után letölti a Canon
+oldaláról, elindítja, és megvárja, amíg végigkattintod (a naplóban: `KEZI LEPES`). Ha a
+„Canon TS3300…” nyomtató már létezik, ez a lépés kimarad.
 
-1. Indítsd el a Canon telepítőt, és **hagyd nyitva az első ablakot**. Ilyenkor kicsomagolta magát a
-   `%TEMP%` egyik almappájába. Keresd meg azt a mappát, amiben `.inf` fájlok vannak (Intéző →
-   `%TEMP%` → keresés: `*.inf`), és másold ki az egész mappát. Ezután zárd be a telepítőt.
-   (Sok Canon `.exe`-t a 7-Zip közvetlenül is ki tud csomagolni.)
-2. Csomagold zipbe, töltsd fel a `setup-files` release-be, és írd az URL-t a `Printers.DriverZipUrl`-be.
-3. `DriverName`: a pontos drivernév. Az `.inf` fájlban a modellnevek között találod meg, vagy egy gépen
-   egyszer telepítve: `Get-PrinterDriver | Select-Object Name`.
-4. **USB-s nyomtatónál** a `PrinterIp`-t hagyd üresen: a driver előre fel lesz téve, és a nyomtató
-   csatlakoztatáskor magától települ. **Hálózatinál** add meg az IP-t (érdemes fix IP-t adni neki a routerben).
+Ide bármilyen más, csak kattintgatással telepíthető programot is felvehetsz (`Name`, `Url`,
+`FileName`, és ha a telepítő egy másik programot indít, annak folyamatneve a `WaitFor`-ba).
+
+A `Printers` lista a csendes, driveres telepítésre való (`DriverZipUrl` + `DriverName` + `PrinterIp`),
+ha egyszer olyan nyomtatód lesz, aminek a drivere kicsomagolható.
 
 ### XPPen
 

@@ -90,17 +90,9 @@
         }
     )
 
-    # Nyomtatók: a gyártói telepítő helyett csak a driver (.inf) települ, csendben.
-    # Hogyan készítsd el a DriverZipUrl-t: lásd README, "Canon nyomtató" rész.
-    # Amíg a DriverZipUrl üres, ez a lépés kimarad.
-    Printers = @(
-        @{
-            Name         = 'Canon'
-            DriverZipUrl = ''        # pl. https://github.com/miki549/setup-files/releases/download/v1.0/canon-driver.zip
-            DriverName   = ''        # pontos drivernév az .inf-ből, pl. 'Canon TS5300 series'
-            PrinterIp    = ''        # hálózati nyomtatónál az IP; USB-snél hagyd üresen
-        }
-    )
+    # Nyomtatók csendes telepítése egy kicsomagolt driverből (.inf zip) – lásd README.
+    # A Canon most kézi telepítőként megy (ManualInstallers), így ez üres.
+    Printers = @()
 
     # Microsoft 365 / Office: winget + Office Deployment Tool XML (magyar nyelvvel)
     Office = @{
@@ -122,6 +114,18 @@
         Enabled = $true
         Dir     = 'custom'
     }
+
+    # Kézi telepítők: a setup LEGVÉGÉN indulnak, minden automatikus lépés után.
+    # Ezeken végig kell kattintani; a setup megvárja, amíg végzel.
+    ManualInstallers = @(
+        @{
+            Name          = 'Canon TS3300 series (nyomtató + szkenner)'
+            Url           = 'https://pdisp01.c-wss.com/gdl/WWUFORedirectTarget.do?id=MDEwMDAxMDM2NzA2&cmp=ABX&lang=EN'
+            FileName      = 'canon_ts3300_setup.exe'
+            WaitFor       = @('Msetup4', 'MSetup', 'MSetup64')   # a Canon telepítő folyamatai: ezek végét is megvárja
+            SkipIfPrinter = 'Canon TS3300*'                     # ha már van ilyen nyomtató, kihagyja
+        }
+    )
 
     UpgradeAll  = $true     # a végén: winget upgrade --all
     RebootAtEnd = $true     # a végén automatikus újraindítás (60 mp visszaszámlálással)

@@ -356,6 +356,26 @@ function Install-PrinterPackage {
 }
 
 # ------------------------------------------------------------
+# Kézi telepítőkhöz: megvárja, amíg a megadott nevű folyamatok mind kilépnek
+# (sok telepítő elindít egy másik programot, és a saját exe-je hamarabb kilép)
+# ------------------------------------------------------------
+function Wait-ProcessByName {
+    param([string[]]$Name, [int]$TimeoutMinutes = 180)
+    if (-not $Name) { return }
+    $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+    $quiet = 0
+    while ((Get-Date) -lt $deadline) {
+        if (@(Get-Process -Name $Name -ErrorAction SilentlyContinue).Count -eq 0) {
+            $quiet++
+            if ($quiet -ge 3) { return }   # kb. 15 mp-ig nincs ilyen folyamat: kész
+        } else {
+            $quiet = 0
+        }
+        Start-Sleep -Seconds 5
+    }
+    throw ("Nem fejezodott be {0} perc alatt: {1}" -f $TimeoutMinutes, ($Name -join ', '))
+}
+# ------------------------------------------------------------
 # Energiaséma – fix cél-GUID-dal duplikál, így idempotens és nem függ
 # a séma (lokalizált) nevétől
 # ------------------------------------------------------------

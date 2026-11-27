@@ -57,6 +57,7 @@ Write-Host 'Config URL-ek:'
 Test-Url 'NVIDIA tartalek' $cfg.NvidiaApp.FallbackUrl
 foreach ($i in $cfg.Installers) { Test-Url $i.Name $i.Url -Required; Test-Url "$($i.Name) tanusitvany" $i.TrustCertUrl -Required }
 foreach ($p in $cfg.Printers) { Test-Url "$($p.Name) driver" $p.DriverZipUrl -Required }
+foreach ($m in $cfg.ManualInstallers) { Test-Url $m.Name $m.Url }
 Test-Url 'Hatterkep' $cfg.Wallpaper.Url
 
 if ($failed -gt 0) { Write-Host "$failed hiba." -ForegroundColor Red; exit 1 }

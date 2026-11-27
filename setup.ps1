@@ -271,9 +271,10 @@ foreach ($inst in $cfg.Installers) {
 foreach ($pr in $cfg.Printers) {
     Invoke-SetupStep "Nyomtato: $($pr.Name)" {
         if (-not $pr.DriverZipUrl) { return 'SKIP: nincs megadva DriverZipUrl (lasd README)' }
-        $zip = Join-Path $DownloadDir ("{0}-driver.zip" -f $pr.Name)
+        $safe = $pr.Name -replace '[^\w]', '_'
+        $zip = Join-Path $DownloadDir "$safe-driver.zip"
         Invoke-SetupDownload -Url $pr.DriverZipUrl -OutFile $zip | Out-Null
-        Install-PrinterPackage -ZipPath $zip -ExtractDir (Join-Path $DownloadDir ("{0}-driver" -f $pr.Name)) `
+        Install-PrinterPackage -ZipPath $zip -ExtractDir (Join-Path $DownloadDir "$safe-driver") `
             -DriverName $pr.DriverName -PrinterName $pr.Name -PrinterIp $pr.PrinterIp
     }
 }
@@ -327,6 +328,27 @@ if ($cfg.UpgradeAll -and $script:Winget) {
     Invoke-SetupStep 'winget upgrade --all' {
         & $script:Winget upgrade --all --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Host
     } -AlwaysRun
+}
+
+# ============================================================
+# Kézi telepítők – SZÁNDÉKOSAN a legutolsó lépés, mert ezeket végig kell kattintani.
+# Minden automatikus lépés előttük lefut; a setup megvárja, amíg végzel.
+# ============================================================
+foreach ($mi in $cfg.ManualInstallers) {
+    Invoke-SetupStep "Kezi telepito: $($mi.Name)" {
+        if ($mi.SkipIfPrinter -and (Get-Printer -Name $mi.SkipIfPrinter -ErrorAction SilentlyContinue)) {
+            return 'SKIP: mar telepitve'
+        }
+        $file = Join-Path $DownloadDir $mi.FileName
+        Invoke-SetupDownload -Url $mi.Url -OutFile $file | Out-Null
+        Write-Host ''
+        Write-SetupLog "KEZI LEPES: $($mi.Name). Kattints vegig a telepiton; a setup megvarja, utana befejezi a munkat." 'WARN'
+        $p = Start-SetupProcess -FilePath $file -TimeoutMinutes 180
+        Wait-ProcessByName -Name $mi.WaitFor -TimeoutMinutes 180
+        if ($mi.SkipIfPrinter -and -not (Get-Printer -Name $mi.SkipIfPrinter -ErrorAction SilentlyContinue)) {
+            throw ("A telepito lefutott (exit {0}), de '{1}' nyomtato nem jott letre." -f $p.ExitCode, $mi.SkipIfPrinter)
+        }
+    }
 }
 
 # ============================================================
