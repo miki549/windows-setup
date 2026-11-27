@@ -126,7 +126,6 @@ if (-not (Test-Path $templatePath)) { throw "Nincs meg az autounattend sablon: $
 $disk = Get-Disk -Number $DiskNumber -ErrorAction Stop
 if ($disk.BusType -ne 'USB') { throw "Biztonsagi okbol csak USB-meghajtora irok. A(z) $DiskNumber. lemez busza: $($disk.BusType)." }
 if ($disk.IsBoot -or $disk.IsSystem) { throw 'A kivalasztott lemez rendszer-/boot-lemez. Megszakitva.' }
-if ($disk.Size -lt 8GB) { throw "A meghajto tul kicsi ($([math]::Round($disk.Size/1GB,1)) GB). Legalabb 8 GB kell." }
 
 $sizeGb = [math]::Round($disk.Size / 1GB, 1)
 Write-Host ''
@@ -212,6 +211,14 @@ try {
     $isoRoot = "${isoLetter}:"
     try {
         if (-not (Test-Path (Join-Path $isoRoot 'sources'))) { throw 'A megadott ISO nem Windows telepito (nincs \sources mappa).' }
+
+        # Tényleges méret-ellenőrzés: elfér-e a Windows a pendrive-on (fix 8 GB korlát helyett)
+        $neededBytes = (Get-ChildItem -Path "$isoRoot\" -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+        $fatCap = $disk.Size
+        if ($disk.Size -gt 32GB) { $fatCap = 32GB }   # a FAT32 particio max ekkora lesz
+        if ($neededBytes -and ($fatCap -lt ($neededBytes * 1.05))) {
+            throw ("A pendrive tul kicsi: a Windows ~{0} GB, a hasznalhato hely ~{1} GB. Hasznalj nagyobb pendrive-ot." -f [math]::Round($neededBytes / 1GB, 1), [math]::Round($fatCap / 1GB, 1))
+        }
 
         # ============================================================
         # 4) USB formázása (GPT + FAT32, UEFI boot)

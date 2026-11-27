@@ -7,7 +7,7 @@ kész, bootolható, személyre szabott Windows 11 telepítő pendrive-ot. Nem ke
 
 - Egy **Windows 11 ISO** (pl. a Microsoft oldaláról). A konfigurátor a Letöltések mappából
   automatikusan megtalálja a legújabb `Win11*.iso`-t, de tallózni is tudsz.
-- Egy **legalább 8 GB-os pendrive**. **Minden adata törlődni fog róla.**
+- Egy **pendrive, amire ráfér a Windows** (kb. 6 GB, tehát egy 7+ GB-os stick elég). **Minden adata törlődni fog róla.** A konfigurátor a tényleges méret alapján ellenőrzi, hogy elfér-e.
 - **Rendszergazdai** PowerShell (a formázáshoz kell).
 
 ## Lépések
