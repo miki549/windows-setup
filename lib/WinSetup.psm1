@@ -195,12 +195,14 @@ function Start-SetupProcess {
         $ArgumentList,
         [string]$WorkingDirectory,
         [switch]$NoNewWindow,
+        [ValidateSet('Normal', 'Minimized', 'Hidden', 'Maximized')][string]$WindowStyle,
         [int]$TimeoutMinutes = 60
     )
     $params = @{ FilePath = $FilePath; PassThru = $true }
     if ($ArgumentList) { $params.ArgumentList = $ArgumentList }
     if ($WorkingDirectory) { $params.WorkingDirectory = $WorkingDirectory }
     if ($NoNewWindow) { $params.NoNewWindow = $true }
+    elseif ($WindowStyle) { $params.WindowStyle = $WindowStyle }
     $p = Start-Process @params
     $null = $p.Handle   # enélkül PS 5.1-ben az ExitCode üres maradhat
     if (-not $p.WaitForExit($TimeoutMinutes * 60 * 1000)) {
@@ -278,6 +280,8 @@ function Get-WingetVersion {
 # futó winget folyamatokat leállítja, vár, és újrapróbálja.
 function Update-WingetClient {
     param([int]$Attempts = 3)
+    # A telepítés folyamatjelzője különben a konzol tetején ragad (akkor is, ha már rég kész)
+    $ProgressPreference = 'SilentlyContinue'
     Install-GalleryModule -Name Microsoft.WinGet.Client
     for ($i = 1; $i -le $Attempts; $i++) {
         Get-Process -Name 'winget', 'WindowsPackageManagerServer' -ErrorAction SilentlyContinue |
@@ -337,9 +341,12 @@ function Install-WingetPackage {
     if (Test-WingetPackageInstalled -Winget $Winget -Id $Id) { return 'SKIP: mar telepitve' }
     $wingetArgs = @('install', '--id', $Id, '--exact', '--source', 'winget', '--silent',
         '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
-    if ($Override) { $wingetArgs += @('--override', $Override) }
-    & $Winget @wingetArgs | Out-Host
-    $code = $LASTEXITCODE
+    if ($Override) { $wingetArgs += @('--override', ('"{0}"' -f ($Override -replace '"', '\"'))) }
+    # A winget közvetlenül a konzolra ír (nem csövön át), és csak a winget.exe végét várjuk meg.
+    # Így nem akad meg, ha a telepítő a végén elindít egy programot, és a folyamatjelző is
+    # helyesen jelenik meg (nem soronként és nem kódolási szemétként).
+    $p = Start-SetupProcess -FilePath $Winget -ArgumentList $wingetArgs -NoNewWindow -TimeoutMinutes 90
+    $code = $p.ExitCode
     if ($code -ne 0) {
         # Néhány kód (pl. "újraindítás kell a befejezéshez") valójában sikeres telepítést jelent,
         # ezért a kód helyett azt nézzük, hogy fent van-e.

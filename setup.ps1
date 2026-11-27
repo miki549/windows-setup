@@ -56,6 +56,8 @@ if (-not $isAdmin) {
 }
 
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+# A külső programok (pl. winget) UTF-8 kimenete így nem lesz kódolási szemét
+try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $defaultConfig = -not $PSBoundParameters.ContainsKey('ConfigPath')
@@ -189,7 +191,10 @@ if ($cfg.Debloat.Enabled) {
         if (-not $ps1) { throw 'Win11Debloat.ps1 nem talalhato a csomagban' }
         # -LogPath: a Win11Debloat.log a munkakönyvtárba kerül (a letöltések a végén törlődnek)
         $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$($ps1.FullName)`"", '-Silent', '-Config', "`"$configFile`"", '-LogPath', "`"$WorkDir`"")
-        $p = Start-SetupProcess -FilePath 'powershell.exe' -ArgumentList $argList -NoNewWindow -TimeoutMinutes 45
+        # Külön, kis méretre tett ablakban fut: a Win11Debloat törli a képernyőt (Clear-Host) és
+        # átállítja a konzol kódolását, ami a setup ablakában szétszedné a kiírást.
+        Write-SetupLog "Win11Debloat kulon (talcara tett) ablakban fut, naplo: $(Join-Path $WorkDir 'Win11Debloat.log')"
+        $p = Start-SetupProcess -FilePath 'powershell.exe' -ArgumentList $argList -WindowStyle Minimized -TimeoutMinutes 45
         if ($p.ExitCode -ne 0) { throw "Win11Debloat exit code: $($p.ExitCode)" }
     }
 }
@@ -338,7 +343,9 @@ if ($cfg.CustomScripts.Enabled) {
 # --- Minden frissítése -------------------------------------------------------
 if ($cfg.UpgradeAll -and $script:Winget) {
     Invoke-SetupStep 'winget upgrade --all' {
-        & $script:Winget upgrade --all --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Host
+        $upArgs = @('upgrade', '--all', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+        $p = Start-SetupProcess -FilePath $script:Winget -ArgumentList $upArgs -NoNewWindow -TimeoutMinutes 120
+        Write-SetupLog "winget upgrade --all: exit $($p.ExitCode)"
     } -AlwaysRun
 }
 
