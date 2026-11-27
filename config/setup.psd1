@@ -39,6 +39,10 @@
         Path = '%USERPROFILE%\Pictures\wallpaper.jpg'
     }
 
+    # Ezeket az ikonokat leveszi a tálcáról (a Win11Debloat után). A Start menüben
+    # látható nevük kell, pontosan (pl. 'Microsoft Store', 'Microsoft Edge').
+    TaskbarUnpin = @('Microsoft Store', 'Microsoft Edge')
+
     # winget csomagok (pontos ID-k: winget search <név>). Sorrendben települnek.
     WingetApps = @(
         'RevoUninstaller.RevoUninstaller',

@@ -415,10 +415,68 @@ function Install-Office {
         throw "Az Office telepito alairasa nem ervenyes Microsoft-alairas ($($sig.Status))"
     }
     Write-SetupLog "Office telepitese: $($ids -join ', ') - 10-30 perc, a hatterben fut, ablak nem jelenik meg..."
-    $p = Start-SetupProcess -FilePath $odt -ArgumentList @('/configure', "`"$ConfigXml`"") -WorkingDirectory $DownloadDir -TimeoutMinutes 120
+    # Rejtett ablakban: az ODT különben egy üres, fekete konzolablakot nyit, ami fagyásnak tűnik
+    $p = Start-SetupProcess -FilePath $odt -ArgumentList @('/configure', "`"$ConfigXml`"") -WorkingDirectory $DownloadDir -WindowStyle Hidden -TimeoutMinutes 120
     if ($p.ExitCode -ne 0 -or -not (Test-OfficeInstalled -ProductIds $ids)) {
         throw ("Office telepites sikertelen (exit {0}). Az Office naplo a %TEMP% mappaban van (<gepnev>-*.log)." -f $p.ExitCode)
     }
+}
+
+# ------------------------------------------------------------
+# Tálca: rögzített appok levétele. Nyelvfüggetlen: a „Levétel a tálcáról” menüpont
+# szövegét a shell32.dll 5387-es szövegerőforrásából olvassa ki (Windows 7 óta ez az ID).
+# ------------------------------------------------------------
+function Get-Shell32String {
+    param([Parameter(Mandatory)][int]$Id)
+    if (-not ('WinSetupShell32' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class WinSetupShell32 {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr LoadLibrary(string lpFileName);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int LoadString(IntPtr hInstance, uint uID, StringBuilder lpBuffer, int nBufferMax);
+    public static string Get(uint id) {
+        IntPtr h = LoadLibrary("shell32.dll");
+        if (h == IntPtr.Zero) return "";
+        StringBuilder sb = new StringBuilder(512);
+        int n = LoadString(h, id, sb, sb.Capacity);
+        return n > 0 ? sb.ToString() : "";
+    }
+}
+'@
+    }
+    return [WinSetupShell32]::Get([uint32]$Id)
+}
+
+# Az "Alkalmazások" (shell:AppsFolder) egy elemének "Levétel a tálcáról" menüpontja, ha van
+function Get-TaskbarUnpinVerb {
+    param([Parameter(Mandatory)][string]$AppName, [Parameter(Mandatory)][string]$UnpinText)
+    $folder = (New-Object -ComObject Shell.Application).NameSpace('shell:::{4234d49b-0245-4df3-b780-3893943456e1}')
+    $item = @($folder.Items()) | Where-Object { $_.Name -eq $AppName } | Select-Object -First 1
+    if (-not $item) { return $null }
+    return (@($item.Verbs()) | Where-Object { ($_.Name -replace '&', '') -eq $UnpinText } | Select-Object -First 1)
+}
+
+function Remove-TaskbarPin {
+    param([Parameter(Mandatory)][string[]]$AppName)
+    # A Win11Debloat a végén újraindítja az Intézőt: megvárjuk, amíg a tálca újra fut
+    for ($i = 0; $i -lt 30 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
+    Start-Sleep -Seconds 3
+    $unpin = (Get-Shell32String -Id 5387) -replace '&', ''
+    if (-not $unpin) { throw 'A "Levetel a talcarol" menupont szovege nem olvashato ki a shell32.dll-bol' }
+    $failed = @()
+    foreach ($name in $AppName) {
+        $verb = Get-TaskbarUnpinVerb -AppName $name -UnpinText $unpin
+        if (-not $verb) { Write-SetupLog "Talca: '$name' nincs rogzitve (vagy nincs telepitve)"; continue }
+        $verb.DoIt()
+        Start-Sleep -Seconds 1
+        if (Get-TaskbarUnpinVerb -AppName $name -UnpinText $unpin) { $failed += $name }
+        else { Write-SetupLog "Talca: '$name' leveve" }
+    }
+    if ($failed) { throw "Nem sikerult levenni a talcarol: $($failed -join ', ')" }
 }
 
 # ------------------------------------------------------------

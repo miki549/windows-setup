@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+	<!--https://schneegans.de/windows/unattend-generator/?LanguageMode=Unattended&UILanguage=hu-HU&Locale=hu-HU&Keyboard=0000040e&GeoLocation=109&PEMode=Default&WindowsEditionMode=Generic&WindowsEdition=pro&BypassRequirementsCheck=true&ProcessorArchitecture=amd64&ComputerNameMode=Random&TimeZoneMode=Explicit&TimeZone=Central+Europe+Standard+Time&UserAccountMode=Unattended&AccountName0=User&AccountDisplayName0=&AccountPassword0=&AccountGroup0=Administrators&AutoLogonMode=Own&PasswordExpirationMode=Unlimited&LockoutMode=Default&HideFiles=Hidden&TaskbarSearch=Box&TaskbarIconsMode=Default&StartTilesMode=Default&StartPinsMode=Default&EffectsMode=Default&DesktopIconsMode=Default&StartFoldersMode=Default&CoreIsolationMode=Enabled&VBoxGuestAdditions=true&WifiMode=Interactive&ExpressSettings=DisableAll&LockKeysMode=Skip&StickyKeysMode=Default&ColorMode=Default&WallpaperMode=Default&LockScreenMode=Default&FirstLogonScript0=%3C%23%0D%0A.SYNOPSIS%0D%0A++++Elind%C3%ADtja+a+WinSetupot+friss+Windowson.%0D%0A%0D%0A.DESCRIPTION%0D%0A++++1.+Ha+b%C3%A1rmelyik+meghajt%C3%B3n+%28pl.+a+telep%C3%ADt%C5%91+pendrive%2Don%29+van+windows%2Dsetup%5Csetup.ps1%2C%0D%0A+++++++azt+haszn%C3%A1lja.%0D%0A++++2.+K%C3%BCl%C3%B6nben+let%C3%B6lti+a+rep%C3%B3t+a+GitHubr%C3%B3l+a+%25ProgramData%25%5CWinSetup%5Crepo+mapp%C3%A1ba.%0D%0A++++3.+A+setup.ps1%2Det+K%C3%9CL%C3%96N%2C+L%C3%81THAT%C3%93+ablakban+ind%C3%ADtja+%28sz%C3%ADnes+napl%C3%B3%29%2C+ami+a+v%C3%A9g%C3%A9n%0D%0A+++++++nyitva+marad.+A+bootstrap+nem+v%C3%A1r+r%C3%A1%2C+%C3%ADgy+a+h%C3%ADv%C3%B3+%28pl.+a+gener%C3%A1tor+FirstLogon%0D%0A+++++++scriptje%29+a+saj%C3%A1t+l%C3%A9p%C3%A9seit+is+befejezheti.%0D%0A++++Ha+hiba+van%2C+megnyitja+a+napl%C3%B3j%C3%A1t+a+Jegyzett%C3%B6mbben.%0D%0A%0D%0A++++Az+autounattend.xml+%22FirstLogon%22+scriptj%C3%A9be+ennek+a+f%C3%A1jlnak+a+TELJES+tartalm%C3%A1t%0D%0A++++m%C3%A1sold+be+%28l%C3%A1sd+docs%5Cautounattend.md%29.+M%C3%A1r+telep%C3%ADtett+g%C3%A9pen%3A%0D%0A++++++++irm+https%3A%2F%2Fraw.githubusercontent.com%2Fmiki549%2Fwindows%2Dsetup%2Fmain%2Fbootstrap.ps1+%7C+iex%0D%0A%23%3E%0D%0Aparam%28%0D%0A++++%5Bstring%5D%24Repo+%3D+%27miki549%2Fwindows%2Dsetup%27%2C+++%23+%3C%2D+a+saj%C3%A1t+rep%C3%B3d%0D%0A++++%5Bstring%5D%24Ref++%3D+%27main%27+++++++++++++++++++++%23+%C3%A1g+vagy+tag%0D%0A%29%0D%0A%0D%0A%24ErrorActionPreference+%3D+%27Stop%27%0D%0A%24ProgressPreference+%3D+%27SilentlyContinue%27%0D%0A%5BNet.ServicePointManager%5D%3A%3ASecurityProtocol+%3D+%5BNet.ServicePointManager%5D%3A%3ASecurityProtocol+%2Dbor+%5BNet.SecurityProtocolType%5D%3A%3ATls12%0D%0A%0D%0A%24work+%3D+Join%2DPath+%24env%3AProgramData+%27WinSetup%27%0D%0A%24repoDir+%3D+Join%2DPath+%24work+%27repo%27%0D%0A%24logFile+%3D+Join%2DPath+%24work+%27bootstrap.log%27%0D%0ANew%2DItem+%2DItemType+Directory+%2DPath+%24work+%2DForce+%7C+Out%2DNull%0D%0A%0D%0Afunction+Write%2DBootstrapLog%28%5Bstring%5D%24Message%29+%7B%0D%0A++++%24line+%3D+%27%7B0%7D+%7B1%7D%27+%2Df+%28Get%2DDate+%2DFormat+%27yyyy%2DMM%2Ddd+HH%3Amm%3Ass%27%29%2C+%24Message%0D%0A++++Write%2DHost+%24line%0D%0A++++Add%2DContent+%2DPath+%24logFile+%2DValue+%24line+%2DEncoding+UTF8%0D%0A%7D%0D%0A%0D%0Atry+%7B%0D%0A++++Write%2DBootstrapLog+%27Bootstrap+indul%27%0D%0A%0D%0A++++%23+%2D%2D%2D+1%29+Helyi+p%C3%A9ld%C3%A1ny+%28pendrive+%2F+teszt+ISO%29+%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%0D%0A++++%24setup+%3D+%24null%0D%0A++++foreach+%28%24d+in+%5BIO.DriveInfo%5D%3A%3AGetDrives%28%29%29+%7B%0D%0A++++++++if+%28%2Dnot+%24d.IsReady%29+%7B+continue+%7D%0D%0A++++++++%24candidate+%3D+Join%2DPath+%24d.RootDirectory.FullName+%27windows%2Dsetup%5Csetup.ps1%27%0D%0A++++++++if+%28Test%2DPath+%24candidate%29+%7B+%24setup+%3D+%24candidate%3B+break+%7D%0D%0A++++%7D%0D%0A%0D%0A++++%23+%2D%2D%2D+2%29+Let%C3%B6lt%C3%A9s+GitHubr%C3%B3l+%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%0D%0A++++if+%28%24setup%29+%7B%0D%0A++++++++Write%2DBootstrapLog+%22Helyi+setup%3A+%24setup%22%0D%0A++++%7D+else+%7B%0D%0A++++++++%24zipUrl+%3D+%22https%3A%2F%2Fgithub.com%2F%24Repo%2Farchive%2F%24Ref.zip%22%0D%0A++++++++%24zip+%3D+Join%2DPath+%24work+%27repo.zip%27%0D%0A++++++++%24ok+%3D+%24false%0D%0A++++++++for+%28%24i+%3D+1%3B+%24i+%2Dle+60%3B+%24i%2B%2B%29+%7B+++++%23+max+~10+perc+v%C3%A1rakoz%C3%A1s+a+h%C3%A1l%C3%B3zatra%0D%0A++++++++++++try+%7B%0D%0A++++++++++++++++Invoke%2DWebRequest+%2DUri+%24zipUrl+%2DOutFile+%24zip+%2DUseBasicParsing+%2DTimeoutSec+120%0D%0A++++++++++++++++%24ok+%3D+%24true%3B+break%0D%0A++++++++++++%7D+catch+%7B%0D%0A++++++++++++++++Write%2DBootstrapLog+%22Letoltes+sikertelen+%28%24i%2F60%29%3A+%24%28%24_.Exception.Message%29+%2D+varok+10+mp%2Det...%22%0D%0A++++++++++++++++Start%2DSleep+%2DSeconds+10%0D%0A++++++++++++%7D%0D%0A++++++++%7D%0D%0A++++++++if+%28%2Dnot+%24ok%29+%7B+throw+%22Nem+sikerult+letolteni%3A+%24zipUrl%22+%7D%0D%0A%0D%0A++++++++%24tmp+%3D+Join%2DPath+%24work+%27repo%2Dtmp%27%0D%0A++++++++if+%28Test%2DPath+%24tmp%29+%7B+Remove%2DItem+%24tmp+%2DRecurse+%2DForce+%7D%0D%0A++++++++Expand%2DArchive+%2DPath+%24zip+%2DDestinationPath+%24tmp+%2DForce%0D%0A++++++++%24top+%3D+Get%2DChildItem+%2DPath+%24tmp+%2DDirectory+%7C+Select%2DObject+%2DFirst+1+++%23+pl.+windows%2Dsetup%2Dmain%0D%0A++++++++if+%28Test%2DPath+%24repoDir%29+%7B+Remove%2DItem+%24repoDir+%2DRecurse+%2DForce+%7D%0D%0A++++++++Move%2DItem+%2DPath+%24top.FullName+%2DDestination+%24repoDir%0D%0A++++++++Remove%2DItem+%24tmp%2C+%24zip+%2DRecurse+%2DForce+%2DErrorAction+SilentlyContinue%0D%0A++++++++%24setup+%3D+Join%2DPath+%24repoDir+%27setup.ps1%27%0D%0A++++++++Write%2DBootstrapLog+%22Letoltve%3A+%24setup%22%0D%0A++++%7D%0D%0A%0D%0A++++%23+%2D%2D%2D+3%29+Ind%C3%ADt%C3%A1s+saj%C3%A1t%2C+l%C3%A1that%C3%B3+ablakban+%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%2D%0D%0A++++%23+%2DNoExit%3A+a+v%C3%A9g%C3%A9n+%28vagy+hib%C3%A1n%C3%A1l%29+nyitva+marad%2C+l%C3%A1tszik+az+%C3%B6sszefoglal%C3%B3%0D%0A++++%24argList+%3D+%40%28%27%2DNoProfile%27%2C+%27%2DNoExit%27%2C+%27%2DExecutionPolicy%27%2C+%27Bypass%27%2C+%27%2DFile%27%2C+%22%60%22%24setup%60%22%22%29%0D%0A++++Start%2DProcess+%2DFilePath+%27powershell.exe%27+%2DArgumentList+%24argList+%2DWindowStyle+Normal%0D%0A++++Write%2DBootstrapLog+%27Setup+elinditva+kulon+ablakban.%27%0D%0A%7D+catch+%7B%0D%0A++++Write%2DBootstrapLog+%22BOOTSTRAP+HIBA%3A+%24%28%24_.Exception.Message%29%22%0D%0A++++Start%2DProcess+%2DFilePath+%27notepad.exe%27+%2DArgumentList+%22%60%22%24logFile%60%22%22%0D%0A%7D&FirstLogonScriptType0=Ps1&AppLockerMode=Skip-->
+	<settings pass="offlineServicing"></settings>
+	<settings pass="windowsPE">
+		<component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<UILanguage>hu-HU</UILanguage>
+		</component>
+		<component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<UserData>
+				<ProductKey>
+					<Key>VK7JG-NPHTM-C97JM-9MPGT-3V66T</Key>
+					<WillShowUI>OnError</WillShowUI>
+				</ProductKey>
+				<AcceptEula>true</AcceptEula>
+			</UserData>
+			<UseConfigurationSet>false</UseConfigurationSet>
+			<RunSynchronous>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>1</Order>
+					<Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassTPMCheck /t REG_DWORD /d 1 /f</Path>
+				</RunSynchronousCommand>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>2</Order>
+					<Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassSecureBootCheck /t REG_DWORD /d 1 /f</Path>
+				</RunSynchronousCommand>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>3</Order>
+					<Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassRAMCheck /t REG_DWORD /d 1 /f</Path>
+				</RunSynchronousCommand>
+			</RunSynchronous>
+		</component>
+	</settings>
+	<settings pass="generalize"></settings>
+	<settings pass="specialize">
+		<component name="Microsoft-Windows-Deployment" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<RunSynchronous>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>1</Order>
+					<Path>powershell.exe -WindowStyle "Normal" -NoProfile -Command "$xml = [xml]::new(); $xml.Load('C:\Windows\Panther\unattend.xml'); $sb = [scriptblock]::Create( $xml.unattend.Extensions.ExtractScript ); Invoke-Command -ScriptBlock $sb -ArgumentList $xml;"</Path>
+				</RunSynchronousCommand>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>2</Order>
+					<Path>powershell.exe -WindowStyle "Normal" -ExecutionPolicy "Unrestricted" -NoProfile -File "C:\Windows\Setup\Scripts\Specialize.ps1"</Path>
+				</RunSynchronousCommand>
+			</RunSynchronous>
+		</component>
+		<component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<TimeZone>Central Europe Standard Time</TimeZone>
+		</component>
+	</settings>
+	<settings pass="auditSystem"></settings>
+	<settings pass="auditUser"></settings>
+	<settings pass="oobeSystem">
+		<component name="Microsoft-Windows-International-Core" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<InputLocale>040e:0000040e</InputLocale>
+			<SystemLocale>hu-HU</SystemLocale>
+			<UILanguage>hu-HU</UILanguage>
+			<UserLocale>hu-HU</UserLocale>
+		</component>
+		<component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<UserAccounts>
+				<LocalAccounts>
+					<LocalAccount wcm:action="add">
+						<Name>{{ACCOUNT_NAME}}</Name>
+						<DisplayName></DisplayName>
+						<Group>Administrators</Group>
+						<Password>
+							<Value>{{ACCOUNT_PASSWORD}}</Value>
+							<PlainText>true</PlainText>
+						</Password>
+					</LocalAccount>
+				</LocalAccounts>
+			</UserAccounts>
+			<AutoLogon>
+				<Username>{{ACCOUNT_NAME}}</Username>
+				<Enabled>true</Enabled>
+				<LogonCount>1</LogonCount>
+				<Password>
+					<Value>{{ACCOUNT_PASSWORD}}</Value>
+					<PlainText>true</PlainText>
+				</Password>
+			</AutoLogon>
+			<OOBE>
+				<ProtectYourPC>3</ProtectYourPC>
+				<HideEULAPage>true</HideEULAPage>
+				<HideWirelessSetupInOOBE>false</HideWirelessSetupInOOBE>
+				<HideOnlineAccountScreens>false</HideOnlineAccountScreens>
+			</OOBE>
+			<FirstLogonCommands>
+				<SynchronousCommand wcm:action="add">
+					<Order>1</Order>
+					<CommandLine>powershell.exe -WindowStyle "Normal" -ExecutionPolicy "Unrestricted" -NoProfile -File "C:\Windows\Setup\Scripts\FirstLogon.ps1"</CommandLine>
+				</SynchronousCommand>
+			</FirstLogonCommands>
+		</component>
+	</settings>
+	<Extensions xmlns="https://schneegans.de/windows/unattend-generator/">
+		<Build>
+			<Commit>
+				<Hash>c112aa81e5d35fe06b5c57f7fa09aeb112a9d456</Hash>
+				<GitHubUrl>https://github.com/cschneegans/unattend-generator/commit/c112aa81e5d35fe06b5c57f7fa09aeb112a9d456</GitHubUrl>
+			</Commit>
+		</Build>
+		<ExtractScript>
+param(
+    [xml] $Document
+);
+
+foreach( $file in $Document.unattend.Extensions.File ) {
+    $path = [System.Environment]::ExpandEnvironmentVariables( $file.GetAttribute( 'path' ) );
+    mkdir -Path( $path | Split-Path -Parent ) -ErrorAction 'SilentlyContinue';
+    $encoding = switch( [System.IO.Path]::GetExtension( $path ) ) {
+        { $_ -in '.ps1', '.xml' } { [System.Text.Encoding]::UTF8; }
+        { $_ -in '.reg', '.vbs', '.js' } { [System.Text.UnicodeEncoding]::new( $false, $true ); }
+        default { [System.Text.Encoding]::Default; }
+    };
+    $bytes = $encoding.GetPreamble() + $encoding.GetBytes( $file.InnerText.Trim() );
+    [System.IO.File]::WriteAllBytes( $path, $bytes );
+}
+		</ExtractScript>
+		<File path="C:\Windows\Setup\Scripts\VBoxGuestAdditions.ps1">
+foreach( $letter in 'DEFGHIJKLMNOPQRSTUVWXYZ'.ToCharArray() ) {
+	$exe = "${letter}:\VBoxWindowsAdditions.exe";
+	if( Test-Path -LiteralPath $exe ) {
+		$certs = "${letter}:\cert";
+		Start-Process -FilePath "${certs}\VBoxCertUtil.exe" -ArgumentList "add-trusted-publisher ${certs}\vbox*.cer", "--root ${certs}\vbox*.cer"  -Wait;
+		Start-Process -FilePath $exe -ArgumentList '/with_wddm', '/S' -Wait;
+		return;
+	}
+}
+'VBoxGuestAdditions.iso is not attached to this VM.';
+		</File>
+		<File path="C:\Windows\Setup\Scripts\unattend-01.ps1">
+&lt;#
+.SYNOPSIS
+    Elindítja a WinSetupot friss Windowson.
+
+.DESCRIPTION
+    1. Ha bármelyik meghajtón (pl. a telepítő pendrive-on) van windows-setup\setup.ps1,
+       azt használja.
+    2. Különben letölti a repót a GitHubról a %ProgramData%\WinSetup\repo mappába.
+    3. A setup.ps1-et KÜLÖN, LÁTHATÓ ablakban indítja (színes napló), ami a végén
+       nyitva marad. A bootstrap nem vár rá, így a hívó (pl. a generátor FirstLogon
+       scriptje) a saját lépéseit is befejezheti.
+    Ha hiba van, megnyitja a naplóját a Jegyzettömbben.
+
+    Az autounattend.xml "FirstLogon" scriptjébe ennek a fájlnak a TELJES tartalmát
+    másold be (lásd docs\autounattend.md). Már telepített gépen:
+        irm https://raw.githubusercontent.com/miki549/windows-setup/main/bootstrap.ps1 | iex
+#&gt;
+param(
+    [string]$Repo = 'miki549/windows-setup',   # &lt;- a saját repód
+    [string]$Ref  = 'main'                     # ág vagy tag
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
+$work = Join-Path $env:ProgramData 'WinSetup'
+$repoDir = Join-Path $work 'repo'
+$logFile = Join-Path $work 'bootstrap.log'
+New-Item -ItemType Directory -Path $work -Force | Out-Null
+
+function Write-BootstrapLog([string]$Message) {
+    $line = '{0} {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
+    Write-Host $line
+    Add-Content -Path $logFile -Value $line -Encoding UTF8
+}
+
+try {
+    Write-BootstrapLog 'Bootstrap indul'
+
+    # --- 1) Helyi példány (pendrive / teszt ISO) -----------------------------
+    $setup = $null
+    foreach ($d in [IO.DriveInfo]::GetDrives()) {
+        if (-not $d.IsReady) { continue }
+        $candidate = Join-Path $d.RootDirectory.FullName 'windows-setup\setup.ps1'
+        if (Test-Path $candidate) { $setup = $candidate; break }
+    }
+
+    # --- 2) Letöltés GitHubról -------------------------------------------------
+    if ($setup) {
+        Write-BootstrapLog "Helyi setup: $setup"
+    } else {
+        $zipUrl = "https://github.com/$Repo/archive/$Ref.zip"
+        $zip = Join-Path $work 'repo.zip'
+        $ok = $false
+        for ($i = 1; $i -le 60; $i++) {     # max ~10 perc várakozás a hálózatra
+            try {
+                Invoke-WebRequest -Uri $zipUrl -OutFile $zip -UseBasicParsing -TimeoutSec 120
+                $ok = $true; break
+            } catch {
+                Write-BootstrapLog "Letoltes sikertelen ($i/60): $($_.Exception.Message) - varok 10 mp-et..."
+                Start-Sleep -Seconds 10
+            }
+        }
+        if (-not $ok) { throw "Nem sikerult letolteni: $zipUrl" }
+
+        $tmp = Join-Path $work 'repo-tmp'
+        if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+        Expand-Archive -Path $zip -DestinationPath $tmp -Force
+        $top = Get-ChildItem -Path $tmp -Directory | Select-Object -First 1   # pl. windows-setup-main
+        if (Test-Path $repoDir) { Remove-Item $repoDir -Recurse -Force }
+        Move-Item -Path $top.FullName -Destination $repoDir
+        Remove-Item $tmp, $zip -Recurse -Force -ErrorAction SilentlyContinue
+        $setup = Join-Path $repoDir 'setup.ps1'
+        Write-BootstrapLog "Letoltve: $setup"
+    }
+
+    # --- 3) Indítás saját, látható ablakban -------------------------------------
+    # -NoExit: a végén (vagy hibánál) nyitva marad, látszik az összefoglaló
+    $argList = @('-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "`"$setup`"")
+    Start-Process -FilePath 'powershell.exe' -ArgumentList $argList -WindowStyle Normal
+    Write-BootstrapLog 'Setup elinditva kulon ablakban.'
+} catch {
+    Write-BootstrapLog "BOOTSTRAP HIBA: $($_.Exception.Message)"
+    Start-Process -FilePath 'notepad.exe' -ArgumentList "`"$logFile`""
+}
+		</File>
+		<File path="C:\Windows\Setup\Scripts\Specialize.ps1">
+$scripts = @(
+	{
+		net.exe accounts /maxpwage:UNLIMITED;
+	};
+	{
+		reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\BitLocker" /v "PreventDeviceEncryption" /t REG_DWORD /d 1 /f;
+	};
+);
+
+&amp; {
+  [float] $complete = 0;
+  [float] $increment = 100 / $scripts.Count;
+  foreach( $script in $scripts ) {
+    Write-Progress -Id 0 -Activity 'Running scripts to customize your Windows installation. Do not close this window.' -PercentComplete $complete;
+    '*** Will now execute command &#xAB;{0}&#xBB;.' -f $(
+      $script.ToString().Trim() -replace '\s+', ' ' -replace '^(.{99})(.+)$', '$1&#x2026;';
+    );
+    $start = [datetime]::Now;
+    &amp; $script;
+    '*** Finished executing command after {0:0} ms.' -f [datetime]::Now.Subtract( $start ).TotalMilliseconds;
+    "`r`n" * 3;
+    $complete += $increment;
+  }
+} *&gt;&amp;1 | Out-String -Width 1KB -Stream &gt;&gt; "C:\Windows\Setup\Scripts\Specialize.log";
+		</File>
+		<File path="C:\Windows\Setup\Scripts\FirstLogon.ps1">
+$scripts = @(
+	{
+		Set-ItemProperty -LiteralPath 'Registry::HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name 'AutoLogonCount' -Type 'DWord' -Force -Value 0;
+	};
+	{
+		&amp; 'C:\Windows\Setup\Scripts\VBoxGuestAdditions.ps1';
+	};
+	{
+		&amp; 'C:\Windows\Setup\Scripts\unattend-01.ps1';
+	};
+	{
+		Remove-Item -LiteralPath @(
+		  'C:\Windows\Panther\unattend.xml';
+		  'C:\Windows\Panther\unattend-original.xml';
+		  'C:\Windows\Setup\Scripts\Wifi.xml';
+		) -Force -ErrorAction 'SilentlyContinue' -Verbose;
+	};
+);
+
+&amp; {
+  [float] $complete = 0;
+  [float] $increment = 100 / $scripts.Count;
+  foreach( $script in $scripts ) {
+    Write-Progress -Id 0 -Activity 'Running scripts to finalize your Windows installation. Do not close this window.' -PercentComplete $complete;
+    '*** Will now execute command &#xAB;{0}&#xBB;.' -f $(
+      $script.ToString().Trim() -replace '\s+', ' ' -replace '^(.{99})(.+)$', '$1&#x2026;';
+    );
+    $start = [datetime]::Now;
+    &amp; $script;
+    '*** Finished executing command after {0:0} ms.' -f [datetime]::Now.Subtract( $start ).TotalMilliseconds;
+    "`r`n" * 3;
+    $complete += $increment;
+  }
+} *&gt;&amp;1 | Out-String -Width 1KB -Stream &gt;&gt; "C:\Windows\Setup\Scripts\FirstLogon.log";
+		</File>
+	</Extensions>
+</unattend>

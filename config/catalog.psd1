@@ -1,0 +1,87 @@
+﻿# ============================================================
+# Katalógus a grafikus konfigurátorhoz (tools\Build-WinSetupUSB.ps1).
+# EZT a fájlt bővítsd, ha új programot akarsz a listában látni.
+# A GUI ebből építi a kipipálható listát; semmi mást nem kell szerkesztened.
+#   Name     = ami a listában megjelenik
+#   Id       = winget csomag ID (winget search <név>)
+#   Category = melyik csoportba kerüljön a listában
+#   Default  = $true  -> alapból kipipálva
+# ============================================================
+@{
+    Apps = @(
+        # --- Böngészők ---
+        @{ Name = 'Google Chrome';         Id = 'Google.Chrome';                    Category = 'Böngésző';     Default = $true  }
+        @{ Name = 'Mozilla Firefox';       Id = 'Mozilla.Firefox';                  Category = 'Böngésző';     Default = $false }
+        @{ Name = 'Brave';                 Id = 'Brave.Brave';                      Category = 'Böngésző';     Default = $false }
+        # --- Kommunikáció ---
+        @{ Name = 'Discord';               Id = 'Discord.Discord';                  Category = 'Kommunikáció'; Default = $true  }
+        @{ Name = 'Vencord (Discord mod)'; Id = 'Vendicated.Vencord';               Category = 'Kommunikáció'; Default = $true  }
+        @{ Name = 'Signal';                Id = 'OpenWhisperSystems.Signal';        Category = 'Kommunikáció'; Default = $true  }
+        @{ Name = 'Telegram';              Id = 'Telegram.TelegramDesktop';         Category = 'Kommunikáció'; Default = $false }
+        @{ Name = 'Zoom';                  Id = 'Zoom.Zoom';                        Category = 'Kommunikáció'; Default = $false }
+        # --- Fejlesztés ---
+        @{ Name = 'Visual Studio Code';    Id = 'Microsoft.VisualStudioCode';       Category = 'Fejlesztés';   Default = $true  }
+        @{ Name = 'Git';                   Id = 'Git.Git';                          Category = 'Fejlesztés';   Default = $true  }
+        @{ Name = 'JetBrains Toolbox';     Id = 'JetBrains.Toolbox';                Category = 'Fejlesztés';   Default = $true  }
+        @{ Name = 'WinSCP';                Id = 'WinSCP.WinSCP';                    Category = 'Fejlesztés';   Default = $true  }
+        @{ Name = 'Oracle VirtualBox';     Id = 'Oracle.VirtualBox';                Category = 'Fejlesztés';   Default = $true  }
+        @{ Name = 'Python 3.12';           Id = 'Python.Python.3.12';               Category = 'Fejlesztés';   Default = $false }
+        @{ Name = 'Node.js (LTS)';         Id = 'OpenJS.NodeJS.LTS';                Category = 'Fejlesztés';   Default = $false }
+        @{ Name = 'Windows Terminal';      Id = 'Microsoft.WindowsTerminal';        Category = 'Fejlesztés';   Default = $false }
+        @{ Name = 'PowerToys';             Id = 'Microsoft.PowerToys';              Category = 'Fejlesztés';   Default = $false }
+        # --- Média, kreatív ---
+        @{ Name = 'GIMP';                  Id = 'GIMP.GIMP';                        Category = 'Média';        Default = $true  }
+        @{ Name = 'HandBrake';             Id = 'HandBrake.HandBrake';              Category = 'Média';        Default = $true  }
+        @{ Name = 'LosslessCut';           Id = 'ch.LosslessCut';                   Category = 'Média';        Default = $true  }
+        @{ Name = 'CapCut';                Id = 'ByteDance.CapCut';                 Category = 'Média';        Default = $true  }
+        @{ Name = 'VLC';                   Id = 'VideoLAN.VLC';                     Category = 'Média';        Default = $false }
+        @{ Name = 'OBS Studio';            Id = 'OBSProject.OBSStudio';             Category = 'Média';        Default = $false }
+        @{ Name = 'Audacity';              Id = 'Audacity.Audacity';                Category = 'Média';        Default = $false }
+        @{ Name = 'Spotify';               Id = 'Spotify.Spotify';                  Category = 'Média';        Default = $false }
+        # --- Játék ---
+        @{ Name = 'Steam';                 Id = 'Valve.Steam';                      Category = 'Játék';        Default = $true  }
+        @{ Name = 'Epic Games Launcher';   Id = 'EpicGames.EpicGamesLauncher';      Category = 'Játék';        Default = $false }
+        # --- Segédprogramok ---
+        @{ Name = 'Revo Uninstaller';      Id = 'RevoUninstaller.RevoUninstaller';  Category = 'Segéd';        Default = $true  }
+        @{ Name = 'WinRAR';                Id = 'RARLab.WinRAR';                    Category = 'Segéd';        Default = $true  }
+        @{ Name = '7-Zip';                 Id = '7zip.7zip';                        Category = 'Segéd';        Default = $false }
+        @{ Name = 'Notepad++';             Id = 'Notepad++.Notepad++';              Category = 'Segéd';        Default = $true  }
+        @{ Name = 'Bitwarden';             Id = 'Bitwarden.Bitwarden';              Category = 'Segéd';        Default = $true  }
+        @{ Name = 'Google Drive';          Id = 'Google.GoogleDrive';               Category = 'Segéd';        Default = $true  }
+        @{ Name = 'AnyDesk';               Id = 'AnyDesk.AnyDesk';                  Category = 'Segéd';        Default = $true  }
+    )
+
+    # Asztali parancsikonok. Csak akkor jön létre, ha a hozzá tartozó program (RequiresId)
+    # ki van pipálva ÉS a cél létezik telepítés után.
+    Shortcuts = @(
+        @{ Name = 'LosslessCut'; RequiresId = 'ch.LosslessCut';     Target = '%LOCALAPPDATA%\Microsoft\WinGet\Packages\ch.LosslessCut_Microsoft.Winget.Source_8wekyb3d8bbwe\LosslessCut.exe' }
+        @{ Name = 'HandBrake';   RequiresId = 'HandBrake.HandBrake'; Target = '%ProgramFiles%\HandBrake\HandBrake.exe' }
+    )
+
+    # Office: választható termékek (az Office Deployment Tool "Product ID"-jei)
+    # Channel: a termékhez tartozó ODT csatorna. A volume (LTSC) termékekhez KÖTELEZŐ a
+    # PerpetualVL csatorna, különben az Office telepítő hibát ad.
+    OfficeProducts = @(
+        @{ Name = 'Office Professional Plus 2016/365 (retail)';   Id = 'ProPlusRetail';       Channel = 'Current';         Default = $true  }
+        @{ Name = 'Office LTSC Professional Plus 2021 (volume)';  Id = 'ProPlus2021Volume';   Channel = 'PerpetualVL2021'; Default = $false }
+        @{ Name = 'Office LTSC Professional Plus 2024 (volume)';  Id = 'ProPlus2024Volume';   Channel = 'PerpetualVL2024'; Default = $false }
+        @{ Name = 'Microsoft 365 Apps (vállalati)';              Id = 'O365ProPlusRetail';   Channel = 'Current';         Default = $false }
+    )
+
+    # Office appok. A ki NEM pipáltak ExcludeApp-ként kerülnek az office.xml-be.
+    OfficeApps = @(
+        @{ Name = 'Word';       Id = 'Word';       Default = $true  }
+        @{ Name = 'Excel';      Id = 'Excel';      Default = $true  }
+        @{ Name = 'PowerPoint'; Id = 'PowerPoint'; Default = $true  }
+        @{ Name = 'Access';     Id = 'Access';     Default = $true  }
+        @{ Name = 'Outlook';    Id = 'Outlook';    Default = $false }
+        @{ Name = 'OneNote';    Id = 'OneNote';    Default = $false }
+        @{ Name = 'Publisher';  Id = 'Publisher';  Default = $false }
+    )
+
+    # Office nyelvek (ODT Language ID). A kipipáltak kerülnek bele.
+    OfficeLanguages = @(
+        @{ Name = 'Magyar'; Id = 'hu-hu'; Default = $true  }
+        @{ Name = 'Angol';  Id = 'en-us'; Default = $true  }
+    )
+}

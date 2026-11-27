@@ -10,15 +10,21 @@ windows-setup/
 ├─ bootstrap.ps1             # autounattend FirstLogon / egysoros indító
 ├─ start.bat                 # már telepített gépen: dupla katt
 ├─ config/
-│  ├─ setup.psd1             # ← EZT szerkeszd: programok, telepítők, nyomtató, energia...
+│  ├─ setup.psd1             # programok, telepítők, nyomtató, energia... (a GUI is ezt írja)
+│  ├─ catalog.psd1           # a grafikus konfigurátor választéka (ezt bővítsd új programhoz)
 │  ├─ debloat.json           # Win11Debloat beállítások (leírás: docs/debloat.md)
-│  └─ office.xml             # Office (Word, Excel, PowerPoint, Access), magyar + angol
+│  ├─ office.xml             # Office (Word, Excel, PowerPoint, Access), magyar + angol
+│  └─ autounattend.template.xml # a fiók/jelszó behelyettesíthető sablonja (a GUI tölti ki)
 ├─ custom/                   # saját .ps1 lépések (lásd custom/README.md)
 ├─ lib/WinSetup.psm1         # segédfüggvények
 ├─ tools/
 │  ├─ Test-DebloatConfig.ps1 # config ↔ Win11Debloat verzió ellenőrzés
 │  ├─ Test-Resolvers.ps1     # élnek-e még a letöltési linkek
-│  ├─ New-TestIso.ps1        # teszt ISO VirtualBoxhoz (a pendrive helyett)
+│  ├─ Build-WinSetupUSB.ps1  # GRAFIKUS konfigurátor + pendrive készítő
+│  ├─ New-WinSetupUsb.ps1    # a bootolható pendrive elkészítése (a GUI hívja)
+│  ├─ New-TestIso.ps1        # teszt ISO (a pendrive helyett)
+│  ├─ Start-HyperVTest.ps1   # teljes teszt Hyper-V-ben egy paranccsal
+│  ├─ Get-HyperVTestLogs.ps1 # a teszt VM naplóinak kimásolása
 │  └─ sandbox.wsb            # teszt Windows Sandboxban
 ├─ docs/
 │  ├─ autounattend.md        # pendrive-os, teljesen automatikus telepítés
@@ -28,11 +34,23 @@ windows-setup/
 
 ## Használat
 
-**A) Teljesen automatikusan, pendrive-ról.** Az `autounattend.xml` végigviszi a Windows
-telepítést, és első bejelentkezéskor elindítja a `bootstrap.ps1`-et → lásd
+**A) Grafikusan, pendrive készítésével (ajánlott).** Rendszergazdai PowerShellből:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\Build-WinSetupUSB.ps1
+```
+
+Egy ablakban kipipálod, milyen programok legyenek, milyen Office (verzió, nyelv, appok),
+kell-e Canon, mi a fióknév, és kiválasztod a pendrive-ot. A **Pendrive készítése** gomb a
+kiválasztott USB-t letörli, bootolható Windows 11 telepítővé alakítja, és ráteszi a
+személyre szabást. Utána már csak be kell dugni a célgépbe és a boot menüből az USB-t
+választani – a telepítés magától végigmegy. Részletek: [docs/pendrive.md](docs/pendrive.md).
+
+**B) Teljesen automatikusan, kézzel készített pendrive-ról.** Az `autounattend.xml` végigviszi a
+Windows telepítést, és első bejelentkezéskor elindítja a `bootstrap.ps1`-et → lásd
 [docs/autounattend.md](docs/autounattend.md).
 
-**B) Már telepített Windowson:** `start.bat`, vagy PowerShellben:
+**C) Már telepített Windowson:** `start.bat`, vagy PowerShellben:
 
 ```powershell
 irm https://raw.githubusercontent.com/miki549/windows-setup/main/bootstrap.ps1 | iex
@@ -52,7 +70,7 @@ visszaállítási pont és újraindítás nélkül).
    (`Repair-WinGetPackageManager`); ennek hibája nem állítja meg a setupot. Ha nem működik,
    javítja (3 kísérlet, a háttérben futó winget folyamatok leállításával).
 5. Win11Debloat **rögzített verzióval**, SHA256-ellenőrzéssel, a `config\debloat.json` alapján.
-6. Háttérkép.
+6. Háttérkép, majd a `TaskbarUnpin` listában lévő ikonok (Microsoft Store, Edge) levétele a tálcáról.
 7. winget programok egyenként (a már telepítetteket kihagyja).
 8. Asztali parancsikonok. Ha a megadott úton nincs meg az exe, a szokásos telepítési
    mappákban keresi név alapján.
@@ -133,9 +151,11 @@ Az `xppen.cer`-t töltsd fel, és írd az URL-t az XPPen `TrustCertUrl` mezőjé
 
 - **Programtelepítő rész, Windows Sandboxban:** írd át a `tools\sandbox.wsb`-ben a `HostFolder`-t, és
   indítsd el. Tiszta, eldobható Windowsban fut `-Test` módban.
-- **Teljes folyamat VirtualBoxban:** `.\tools\New-TestIso.ps1 -UnattendXml <útvonal>` készít egy kis ISO-t
-  az `autounattend.xml`-lel és a repó helyi másolatával. Ezt a Windows ISO mellé második optikai
-  meghajtóként kell csatolni. Részletesen: [docs/autounattend.md](docs/autounattend.md).
+- **Teljes folyamat Hyper-V-ben (ajánlott):** rendszergazdai PowerShellben
+  `powershell -ExecutionPolicy Bypass -File .\tools\Start-HyperVTest.ps1`. Újraépíti a teszt ISO-t,
+  létrehozza vagy üresre állítja a teszt VM-et, és elindítja. A naplókat utána a
+  `tools\Get-HyperVTestLogs.ps1` másolja ki a `_local\vmlogs` mappába.
+  Részletesen: [docs/autounattend.md](docs/autounattend.md).
 
 ## Ismert gyenge pontok
 

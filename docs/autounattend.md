@@ -52,6 +52,34 @@ A `bootstrap.ps1` két forrást keres, ebben a sorrendben:
   bejelentkezéskor folytatja. A végén újraindít, és a Windows frissítéseket egy
   SYSTEM-ként futó ütemezett feladat telepíti a háttérben, bejelentkezés nélkül is.
 
+## Tesztelés Hyper-V-ben (ajánlott)
+
+Ha a gépeden a WSL2, a Docker vagy a Memóriaintegritás miatt fut a Windows hipervizora, a VirtualBox
+lassú, „native API” módba kapcsol, és a VM időnként beakad. A Hyper-V ilyenkor natív sebességgel fut.
+
+Rendszergazdai PowerShellben, a repó mappájában:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\Start-HyperVTest.ps1
+```
+
+1. **Első alkalommal** bekapcsolja a Hyper-V-t, és kéri, hogy indítsd újra a gépet. Utána futtasd újra.
+2. Újraépíti a teszt ISO-t a helyi fájlokból.
+3. Létrehozza a `WinSetup-test` VM-et: 2. generáció (UEFI), Secure Boot, TPM 2.0, 4 mag, 4 GB RAM,
+   50 GB lemez, internet a „Default Switch”-en át, és készít egy `0 - Ures` ellenőrzőpontot.
+   **Ha már létezik, visszaállítja az üres állapotra**, így minden futtatás tiszta telepítés.
+4. Megnyitja a VM ablakát, és elindítja. **Kattints az ablakba, és nyomj meg egy billentyűt** a
+   „Press any key to boot from CD or DVD” feliratnál (ha lemaradtál: Művelet → Alaphelyzetbe állítás).
+
+A teszt után a naplók (a VM-ben semmit nem kell csinálni hozzá):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\Get-HyperVTestLogs.ps1
+```
+
+Ez leállítja a VM-et, a lemezét csak olvashatóan csatolja, és a naplókat a `_local\vmlogs\<időpont>`
+mappába másolja.
+
 ## Tesztelés VirtualBoxban
 
 1. `.\tools\New-TestIso.ps1 -UnattendXml <az autounattend.xml útvonala>` → `WinSetup-test.iso`

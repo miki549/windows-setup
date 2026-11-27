@@ -218,6 +218,11 @@ public static class WinSetupWallpaper {
     }
 }
 
+# --- Tálca: rögzített ikonok levétele (pl. Microsoft Store, Edge) ------------
+if ($cfg.TaskbarUnpin) {
+    Invoke-SetupStep 'Talca: rogzitett ikonok levetele' { Remove-TaskbarPin -AppName $cfg.TaskbarUnpin }
+}
+
 # --- winget programok ------------------------------------------------------
 if ($script:Winget) {
     foreach ($id in $cfg.WingetApps) {
