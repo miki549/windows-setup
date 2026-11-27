@@ -49,6 +49,7 @@
         @{ Name = 'Bitwarden';             Id = 'Bitwarden.Bitwarden';              Category = 'Segéd';        Default = $true  }
         @{ Name = 'Google Drive';          Id = 'Google.GoogleDrive';               Category = 'Segéd';        Default = $true  }
         @{ Name = 'AnyDesk';               Id = 'AnyDesk.AnyDesk';                  Category = 'Segéd';        Default = $true  }
+        @{ Name = 'Tailscale';             Id = 'Tailscale.Tailscale';              Category = 'Segéd';        Default = $true  }
     )
 
     # Asztali parancsikonok. Csak akkor jön létre, ha a hozzá tartozó program (RequiresId)

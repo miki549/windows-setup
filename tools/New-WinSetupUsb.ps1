@@ -107,6 +107,21 @@ $exclXml
 "@
 }
 
+# ------------------------------------------------------------
+# A Windows-kép (install.wim) kiadásai
+# ------------------------------------------------------------
+function Get-WimIndexInfo {
+    param([Parameter(Mandatory)][string]$ImageFile)
+    $lines = & dism.exe /English /Get-WimInfo /WimFile:"$ImageFile" 2>$null
+    $list = @(); $cur = $null
+    foreach ($l in $lines) {
+        if ($l -match '^\s*Index\s*:\s*(\d+)') { if ($cur) { $list += $cur }; $cur = [pscustomobject]@{ Index = [int]$Matches[1]; Name = '' } }
+        elseif ($cur -and $l -match '^\s*Name\s*:\s*(.+?)\s*$') { $cur.Name = $Matches[1] }
+    }
+    if ($cur) { $list += $cur }
+    return $list
+}
+
 # ============================================================
 # 0) Előfeltételek
 # ============================================================
@@ -212,12 +227,40 @@ try {
     try {
         if (-not (Test-Path (Join-Path $isoRoot 'sources'))) { throw 'A megadott ISO nem Windows telepito (nincs \sources mappa).' }
 
-        # Tényleges méret-ellenőrzés: elfér-e a Windows a pendrive-on (fix 8 GB korlát helyett)
-        $neededBytes = (Get-ChildItem -Path "$isoRoot\" -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+        # Elfér-e a Windows a pendrive-on? Ha nem, a nagy install.wim-et recovery esd-re tömörítjük.
         $fatCap = $disk.Size
-        if ($disk.Size -gt 32GB) { $fatCap = 32GB }   # a FAT32 particio max ekkora lesz
-        if ($neededBytes -and ($fatCap -lt ($neededBytes * 1.05))) {
-            throw ("A pendrive tul kicsi: a Windows ~{0} GB, a hasznalhato hely ~{1} GB. Hasznalj nagyobb pendrive-ot." -f [math]::Round($neededBytes / 1GB, 1), [math]::Round($fatCap / 1GB, 1))
+        if ($disk.Size -gt 32GB) { $fatCap = 32GB }           # a FAT32 particio max ekkora lesz
+        $usableBytes = [long]($fatCap * 0.97)                 # FAT32 overhead ráhagyás
+        $srcWim = Join-Path $isoRoot 'sources\install.wim'
+        $srcEsd = Join-Path $isoRoot 'sources\install.esd'
+        $srcImg = if (Test-Path $srcWim) { $srcWim } elseif (Test-Path $srcEsd) { $srcEsd } else { $null }
+        $contentBytes = (Get-ChildItem -Path "$isoRoot\" -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+        $imgBytes = if ($srcImg) { (Get-Item $srcImg).Length } else { 0 }
+        $nonImgBytes = $contentBytes - $imgBytes
+
+        $placeImage = $srcImg                                 # melyik kép-fájlt tesszük a pendrive-ra
+        $placeIsEsd = ($srcImg -and $srcImg -eq $srcEsd)
+        if ($srcImg -and (($nonImgBytes + $imgBytes) -gt $usableBytes)) {
+            Write-BuildWarn ("A Windows nem fer el egyben (~{0} GB kell, ~{1} GB a hely). Tomoritem (install.esd, recovery) - ez par perc..." -f [math]::Round(($nonImgBytes + $imgBytes) / 1GB, 1), [math]::Round($fatCap / 1GB, 1))
+            $esdTmp = Join-Path $stage 'install.esd'
+            if (Test-Path $esdTmp) { Remove-Item $esdTmp -Force }
+            $pro = Get-WimIndexInfo -ImageFile $srcImg | Where-Object { $_.Name -eq 'Windows 11 Pro' } | Select-Object -First 1
+            if ($pro) {
+                Write-BuildStep "Csak a(z) '$($pro.Name)' kiadas tomoritese (index $($pro.Index))..."
+                $d = Start-Process dism.exe -ArgumentList @('/English', '/Export-Image', "/SourceImageFile:`"$srcImg`"", "/SourceIndex:$($pro.Index)", "/DestinationImageFile:`"$esdTmp`"", '/Compress:recovery') -Wait -PassThru -NoNewWindow
+                if ($d.ExitCode -ne 0) { throw "A Windows-kep tomoritese sikertelen (dism exit $($d.ExitCode))." }
+            } else {
+                Write-BuildStep 'Minden kiadas tomoritese (nincs kulon Windows 11 Pro kiadas)...'
+                foreach ($ix in (Get-WimIndexInfo -ImageFile $srcImg)) {
+                    $d = Start-Process dism.exe -ArgumentList @('/English', '/Export-Image', "/SourceImageFile:`"$srcImg`"", "/SourceIndex:$($ix.Index)", "/DestinationImageFile:`"$esdTmp`"", '/Compress:recovery') -Wait -PassThru -NoNewWindow
+                    if ($d.ExitCode -ne 0) { throw "A Windows-kep tomoritese sikertelen (dism exit $($d.ExitCode))." }
+                }
+            }
+            $imgBytes = (Get-Item $esdTmp).Length
+            if (($nonImgBytes + $imgBytes) -gt $usableBytes) {
+                throw ("A pendrive akkor is tul kicsi, ha tomoritjuk: ~{0} GB kell, ~{1} GB a hely." -f [math]::Round(($nonImgBytes + $imgBytes) / 1GB, 1), [math]::Round($fatCap / 1GB, 1))
+            }
+            $placeImage = $esdTmp; $placeIsEsd = $true
         }
 
         # ============================================================
@@ -251,17 +294,16 @@ try {
         $rc = Start-Process robocopy.exe -ArgumentList @("$isoRoot\", "$usb\", '/E', '/XF', 'install.wim', 'install.esd', '/R:2', '/W:2', '/NFL', '/NDL', '/NJH', '/NJS', '/NP') -Wait -PassThru -WindowStyle Hidden
         if ($rc.ExitCode -ge 8) { throw "A fajlok masolasa sikertelen (robocopy exit $($rc.ExitCode))." }
 
-        foreach ($imgName in 'install.wim', 'install.esd') {
-            $img = Join-Path $isoRoot "sources\$imgName"
-            if (-not (Test-Path $img)) { continue }
-            $sizeMB = (Get-Item $img).Length / 1MB
+        if ($placeImage) {
+            $destName = if ($placeIsEsd) { 'install.esd' } else { 'install.wim' }
+            $sizeMB = (Get-Item $placeImage).Length / 1MB
             if ($sizeMB -gt 3800) {
-                Write-BuildStep "$imgName ($([math]::Round($sizeMB)) MB) szetvagasa (FAT32 4 GB-os limit)..."
+                Write-BuildStep "$destName ($([math]::Round($sizeMB)) MB) szetvagasa (FAT32 4 GB-os limit)..."
                 $swm = Join-Path $usb 'sources\install.swm'
-                $d = Start-Process dism.exe -ArgumentList @('/English', '/Split-Image', "/ImageFile:`"$img`"", "/SWMFile:`"$swm`"", '/FileSize:3800') -Wait -PassThru -WindowStyle Hidden
+                $d = Start-Process dism.exe -ArgumentList @('/English', '/Split-Image', "/ImageFile:`"$placeImage`"", "/SWMFile:`"$swm`"", '/FileSize:3800') -Wait -PassThru -NoNewWindow
                 if ($d.ExitCode -ne 0) { throw "A kep szetvagasa sikertelen (dism exit $($d.ExitCode))." }
             } else {
-                Copy-Item -Path $img -Destination (Join-Path $usb "sources\$imgName") -Force
+                Copy-Item -Path $placeImage -Destination (Join-Path $usb "sources\$destName") -Force
             }
         }
 
