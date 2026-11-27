@@ -154,6 +154,17 @@ try {
         $src = Join-Path $RepoRoot $item
         if (Test-Path $src) { Copy-Item -Path $src -Destination $payload -Recurse -Force }
     }
+    # Felhasználói fájlok (pl. .ssh) a payload\userfiles mappába – a kész gép %USERPROFILE%-jába kerülnek
+    if ($p.UserFolders -and @($p.UserFolders).Count -gt 0) {
+        $ufDir = Join-Path $payload 'userfiles'
+        New-Item -ItemType Directory -Path $ufDir -Force | Out-Null
+        foreach ($src in @($p.UserFolders)) {
+            if (Test-Path $src) {
+                Copy-Item -Path $src -Destination (Join-Path $ufDir (Split-Path -Leaf $src)) -Recurse -Force
+                Write-BuildStep "Felhasznaloi mappa hozzaadva: $src"
+            }
+        }
+    }
     $cfgDir = Join-Path $payload 'config'
     New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
     Copy-Item -Path (Join-Path $RepoRoot 'config\debloat.json') -Destination $cfgDir -Force

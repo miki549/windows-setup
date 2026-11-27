@@ -71,7 +71,7 @@ $installedRoot = Join-Path $WorkDir 'repo'
 if (-not $UpdatesOnly -and ($RepoRoot.TrimEnd('\') -ne $installedRoot.TrimEnd('\'))) {
     if (Test-Path $installedRoot) { Remove-Item $installedRoot -Recurse -Force }
     New-Item -ItemType Directory -Path $installedRoot -Force | Out-Null
-    foreach ($item in 'setup.ps1', 'lib', 'config', 'custom') {
+    foreach ($item in 'setup.ps1', 'lib', 'config', 'custom', 'userfiles') {
         $src = Join-Path $RepoRoot $item
         if (Test-Path $src) { Copy-Item -Path $src -Destination $installedRoot -Recurse -Force }
     }
@@ -326,6 +326,29 @@ if ($cfg.Power) {
         if ($battery) {
             & powercfg.exe /change monitor-timeout-dc $cfg.Power.MonitorTimeoutAC
             & powercfg.exe /change standby-timeout-dc $cfg.Power.StandbyTimeoutAC
+        }
+    }
+}
+
+# --- Felhasználói fájlok (pl. .ssh) a %USERPROFILE%-ba ----------------------
+if ($cfg.UserFiles -and $cfg.UserFiles.Enabled) {
+    $ufDir = Resolve-RepoPath $cfg.UserFiles.Dir
+    if (Test-Path $ufDir) {
+        Invoke-SetupStep 'Felhasznaloi fajlok (pl. .ssh)' {
+            $items = @(Get-ChildItem -Path $ufDir -Force)
+            if ($items.Count -eq 0) { return 'SKIP: nincs masolando fajl' }
+            foreach ($it in $items) {
+                Copy-Item -Path $it.FullName -Destination (Join-Path $env:USERPROFILE $it.Name) -Recurse -Force
+                Write-SetupLog "Felhasznaloi fajl bemasolva: $($it.Name)"
+            }
+            # A .ssh jogosultsagainak szigoritasa: csak a felhasznalo ferjen hozza (OpenSSH megkoveteli)
+            $ssh = Join-Path $env:USERPROFILE '.ssh'
+            if (Test-Path $ssh) {
+                & icacls.exe $ssh /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" /t | Out-Null
+                Write-SetupLog '.ssh jogosultsagai szigoritva (csak a felhasznalo).'
+            }
+            # A ProgramData-ba masolt (ideiglenes) peldany torlese, hogy ne maradjon ott kulcs
+            Remove-Item -Path $ufDir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
 }

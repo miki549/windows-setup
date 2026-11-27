@@ -128,6 +128,14 @@
         # Order = @('10-elso.ps1', '20-masodik.ps1')
     }
 
+    # Fájlok, amiket a friss gép felhasználói mappájába (%USERPROFILE%) másol (pl. .ssh).
+    # A grafikus konfigurátor tölti fel a userfiles\ mappát; kézzel is tehetsz bele dolgokat.
+    # A .ssh jogosultságait a setup automatikusan szigorítja (az OpenSSH megköveteli).
+    UserFiles = @{
+        Enabled = $true
+        Dir     = 'userfiles'
+    }
+
     # Kézi telepítők: a setup LEGVÉGÉN indulnak, minden automatikus lépés után.
     # Ezeken végig kell kattintani; a setup megvárja, amíg végzel.
     ManualInstallers = @(

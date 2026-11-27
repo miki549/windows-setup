@@ -22,7 +22,9 @@ kész, bootolható, személyre szabott Windows 11 telepítő pendrive-ot. Nem ke
    - **Programok:** kategóriánként kipipálható lista. Az alapból bepipáltak a szokásos készleted;
      bármit ki- vagy bevehetsz. Új programot a `config\catalog.psd1`-be felvéve fog megjelenni itt.
    - **Office:** be/ki, verzió (termék), nyelvek (magyar/angol) és appok (Word, Excel...).
-   - **Egyéb:** Canon nyomtató kell-e, Store/Edge levétele a tálcáról, háttérkép URL.
+   - **Egyéb:** Canon nyomtató kell-e, Store/Edge levétele a tálcáról, háttérkép URL, és az
+     **SSH mappa (.ssh)**, amit a friss gép felhasználói mappájába (`C:\Users\<fiók>\.ssh`)
+     másol. Alapból a saját `.ssh`-dat ajánlja fel; tallózhatsz másikat.
    - **Saját scriptek:** a `custom` mappa `.ps1` fájljai – kipipálod, melyik fusson, és
      beállítod a futási sorrendet (a fájlnév helyett ez dönt).
    - **Fiók és ISO:** a helyi rendszergazda neve, jelszava (üres = nincs jelszó, automatikus
@@ -48,6 +50,10 @@ kész, bootolható, személyre szabott Windows 11 telepítő pendrive-ot. Nem ke
 - **Jelszó:** ha megadsz jelszót, az az `autounattend.xml`-ben a pendrive-on gyakorlatilag
   olvasható formában van. Ezért a kész pendrive-ot kezeld úgy, mint egy jelszót tartalmazó eszközt.
   (A repóba semmilyen jelszó nem kerül: a sablon csak helykitöltőt tartalmaz.)
+- **SSH kulcsok:** a kiválasztott `.ssh` mappa a pendrive-ra kerül (titkosítatlanul), majd a friss
+  gépen a `C:\Users\<fiók>\.ssh`-ba másolódik, és a setup szigorítja a jogosultságait (csak a
+  felhasználó férhet hozzá, az OpenSSH ezt megköveteli). A pendrive-ot ezért kezeld bizalmasan. A
+  repóba semmi nem kerül belőle (a `userfiles/` gitignore-olt).
 - **A Windows nyelve** az ISO-ból jön (nálad magyar). Az Office nyelvét külön választod.
 - Az egész ugyanazt a `windows-setup` motort teszi a pendrive-ra, amit a B) és C) út is használ,
   csak a beállításokat a GUI állítja össze helyetted.

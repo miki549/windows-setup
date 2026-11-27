@@ -48,7 +48,7 @@ try {
     if (-not $UnattendOnly) {
         $dst = Join-Path $stage 'windows-setup'
         New-Item -ItemType Directory -Path $dst | Out-Null
-        foreach ($item in 'setup.ps1', 'bootstrap.ps1', 'start.bat', 'lib', 'config', 'custom') {
+        foreach ($item in 'setup.ps1', 'bootstrap.ps1', 'start.bat', 'lib', 'config', 'custom', 'userfiles') {
             $src = Join-Path $root $item
             if (Test-Path $src) { Copy-Item -Path $src -Destination $dst -Recurse }
         }

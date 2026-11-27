@@ -55,6 +55,13 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
           <CheckBox x:Name="UnpinEdge" Content="Microsoft Edge levétele a tálcáról" IsChecked="True" Margin="0,0,0,10"/>
           <TextBlock Text="Háttérkép URL (üres = alapértelmezett):" Margin="0,4,0,2"/>
           <TextBox x:Name="WallpaperUrl" Width="480" HorizontalAlignment="Left"/>
+          <TextBlock Text="SSH mappa (.ssh) – a friss gép felhasználói mappájába kerül (üres = nem másol):" Margin="0,16,0,2"/>
+          <StackPanel Orientation="Horizontal">
+            <TextBox x:Name="SshFolder" Width="480"/>
+            <Button x:Name="BrowseSsh" Content="Tallózás…" Width="90" Margin="8,0,0,0"/>
+          </StackPanel>
+          <TextBlock TextWrapping="Wrap" Foreground="#888" Margin="0,4,0,0"
+            Text="A kulcsok a pendrive-ra kerülnek; kezeld a pendrive-ot bizalmasan. A repóba semmi nem kerül belőle."/>
         </StackPanel>
       </TabItem>
       <TabItem Header="Saját scriptek">
@@ -188,6 +195,17 @@ if ($iso) { (Ctl 'WindowsIso').Text = $iso.FullName }
     if ($dlg.ShowDialog() -eq 'OK') { (Ctl 'WindowsIso').Text = $dlg.FileName }
 })
 
+# SSH mappa: alapból a saját .ssh, ha van
+$defSsh = Join-Path $env:USERPROFILE '.ssh'
+if (Test-Path $defSsh) { (Ctl 'SshFolder').Text = $defSsh }
+(Ctl 'BrowseSsh').Add_Click({
+    $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+    $dlg.Description = 'Válaszd ki az .ssh mappát'
+    $cur = (Ctl 'SshFolder').Text
+    if ($cur -and (Test-Path $cur)) { $dlg.SelectedPath = $cur }
+    if ($dlg.ShowDialog() -eq 'OK') { (Ctl 'SshFolder').Text = $dlg.SelectedPath }
+})
+
 # --- USB-meghajtók listája ---------------------------------------------------
 function Update-UsbList {
     $combo = Ctl 'UsbList'; $combo.Items.Clear()
@@ -230,6 +248,12 @@ Update-UsbList
         $prod = $catalog.OfficeProducts[$prodIdx]
         $customSelected = @()
         foreach ($it in (Ctl 'CustomList').Items) { if ($it.IsChecked) { $customSelected += [string]$it.Tag } }
+        $userFolders = @()
+        $sshPath = (Ctl 'SshFolder').Text.Trim()
+        if ($sshPath) {
+            if (-not (Test-Path $sshPath)) { [System.Windows.MessageBox]::Show('A megadott SSH mappa nem létezik.', 'Hiányzik'); return }
+            $userFolders += $sshPath
+        }
         $prof = [ordered]@{
             AccountName     = $account
             AccountPassword = (Ctl 'AccountPassword').Password
@@ -247,6 +271,7 @@ Update-UsbList
             }
             Printer         = [ordered]@{ Canon = [bool](Ctl 'CanonPrinter').IsChecked }
             CustomScripts   = $customSelected
+            UserFolders     = $userFolders
         }
 
         $msg = "Biztosan elkészítsem a pendrive-ot?`n`nA(z) $diskNum. lemez MINDEN adata törlődik.`n$($selApps.Count) program, Office: $($prod.Name)."

@@ -6,3 +6,6 @@ autounattend.xml
 
 # Helyi, nem verziózott fájlok (pl. gyártói telepítők vizsgálathoz)
 _local/
+
+# A konfigurátor ide másolja a felhasználói fájlokat (pl. .ssh kulcsok) – soha ne menjen repóba
+userfiles/
