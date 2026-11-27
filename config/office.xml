@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Office telepítési beállítás (Office Deployment Tool XML).
-  A setup a winget Microsoft.Office csomagjának adja át, override-ként: /configure (ez a fájl)
+  A setup az Office Deployment Toolnak adja át: setup.exe /configure (ez a fájl)
 
   Telepített appok: Word, Excel, PowerPoint, Access. Minden más ki van zárva (ExcludeApp).
   Product ID: ProPlusRetail = Office Professional Plus 2016 (bolti), licenc kell hozzá.

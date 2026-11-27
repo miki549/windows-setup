@@ -109,7 +109,21 @@
     "Microsoft.Whiteboard",
     "Microsoft.WindowsMaps",
     "WinZipUniversal",
-    "Microsoft.XboxApp"
+    "Microsoft.XboxApp",
+    "Microsoft.GamingApp",
+    "Microsoft.XboxGamingOverlay",
+    "Microsoft.XboxGameOverlay",
+    "Microsoft.YourPhone",
+    "MicrosoftWindows.CrossDevice",
+    "MicrosoftWindows.Client.WebExperience",
+    "Microsoft.StartExperiencesApp",
+    "Microsoft.M365Companions",
+    "MicrosoftCorporationII.Windows365",
+    "Microsoft.RemoteDesktop",
+    "Microsoft.windowscommunicationsapps",
+    "Microsoft.People",
+    "Microsoft.MSPaint",
+    "Microsoft.SurfaceHub"
   ],
   "Tweaks": [
     {
@@ -227,6 +241,26 @@
     {
       "Value": true,
       "Name": "DisablePaintAI"
+    },
+    {
+      "Value": true,
+      "Name": "DisableWidgets"
+    },
+    {
+      "Value": true,
+      "Name": "DisableStartRecommended"
+    },
+    {
+      "Value": true,
+      "Name": "DisableBitlockerAutoEncryption"
+    },
+    {
+      "Value": true,
+      "Name": "DisableGameBarIntegration"
+    },
+    {
+      "Value": true,
+      "Name": "DisableDVR"
     }
   ],
   "Deployment": [

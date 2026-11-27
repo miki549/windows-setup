@@ -110,8 +110,24 @@ function Invoke-SetupStep {
     } catch {
         $msg = $_.Exception.Message
         Write-SetupLog "$Name - HIBA: $msg" 'ERROR'
-        $script:Results.Add([pscustomobject]@{ Step = $Name; Status = 'HIBA'; Detail = $msg })
+        $script:Results.Add([pscustomobject]@{ Step = $Name; Status = 'HIBA'; Detail = (Get-ShortMessage $msg) })
     }
+}
+
+# Eredmény rögzítése futtatás nélkül (pl. ha egy előfeltétel hiányzik)
+function Add-SetupResult {
+    param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Status, [string]$Detail = '')
+    $script:Results.Add([pscustomobject]@{ Step = $Name; Status = $Status; Detail = $Detail })
+}
+
+# Az összefoglalóba csak a hibaüzenet első sora kerül (a teljes szöveg a naplóban van)
+function Get-ShortMessage {
+    param([string]$Message, [int]$Max = 160)
+    $first = @($Message -split "`r?`n" | Where-Object { $_.Trim() }) | Select-Object -First 1
+    if (-not $first) { return '' }
+    $first = $first.Trim()
+    if ($first.Length -gt $Max) { $first = $first.Substring(0, $Max - 3) + '...' }
+    return $first
 }
 
 function Get-SetupResults { return $script:Results }
@@ -246,22 +262,64 @@ function Get-WingetExe {
     return $null
 }
 
-# Friss gépen a winget gyakran még nincs regisztrálva; ez telepíti/javítja.
-function Initialize-Winget {
+# A winget verziója, ha a winget.exe ténylegesen működik; különben $null
+function Get-WingetVersion {
+    param([string]$Exe)
+    if (-not $Exe) { return $null }
+    try {
+        $v = (& $Exe --version | Out-String).Trim()
+        if ($LASTEXITCODE -eq 0 -and $v -match '^v?\d+\.\d+') { return $v }
+    } catch { }
+    return $null
+}
+
+# A winget (App Installer) frissítése / javítása a Microsoft.WinGet.Client modullal.
+# Friss gépen gyakori a 0x80073D02 ("az erőforrás használatban van"): ilyenkor a háttérben
+# futó winget folyamatokat leállítja, vár, és újrapróbálja.
+function Update-WingetClient {
+    param([int]$Attempts = 3)
     Install-GalleryModule -Name Microsoft.WinGet.Client
-    # A kimenetet naplózzuk, hogy ne keveredjen a függvény visszatérési értékébe
-    $repair = Repair-WinGetPackageManager -AllUsers -Latest -Force | Out-String
-    if ($repair.Trim()) { Write-SetupLog "Repair-WinGetPackageManager: $($repair.Trim())" }
+    for ($i = 1; $i -le $Attempts; $i++) {
+        Get-Process -Name 'winget', 'WindowsPackageManagerServer' -ErrorAction SilentlyContinue |
+            Stop-Process -Force -ErrorAction SilentlyContinue
+        try {
+            # A kimenetet naplózzuk, hogy ne keveredjen a függvény visszatérési értékébe
+            $out = Repair-WinGetPackageManager -AllUsers -Latest -Force | Out-String
+            if ($out.Trim()) { Write-SetupLog "Repair-WinGetPackageManager: $($out.Trim())" }
+            return $true
+        } catch {
+            Write-SetupLog ("winget frissites/javitas sikertelen ({0}/{1}): {2}" -f $i, $Attempts, (Get-ShortMessage $_.Exception.Message)) 'WARN'
+            if ($i -lt $Attempts) { Start-Sleep -Seconds 30 }
+        }
+    }
+    return $false
+}
+
+# Ha a gépen lévő winget működik, azt használja: a frissítés csak "jó, ha sikerül",
+# a hibája nem állítja meg a programok telepítését. Ha nem működik, javítja (3 kísérlet).
+function Initialize-Winget {
+    $ver = Get-WingetVersion (Get-WingetExe)
+    $attempts = 3
+    if ($ver) {
+        Write-SetupLog "winget elerheto ($ver), frissitesi kiserlet..."
+        $attempts = 1
+    } else {
+        Write-SetupLog 'winget nem elerheto vagy nem mukodik, javitas...' 'WARN'
+    }
+    try { [void](Update-WingetClient -Attempts $attempts) }
+    catch { Write-SetupLog "winget frissites hiba: $(Get-ShortMessage $_.Exception.Message)" 'WARN' }
+
     for ($i = 0; $i -lt 30; $i++) {
         $exe = Get-WingetExe
-        if ($exe) {
+        $ver = Get-WingetVersion $exe
+        if ($ver) {
             & $exe source update --disable-interactivity | Out-Null
-            Write-SetupLog "winget: $exe ($(& $exe --version))"
+            Write-SetupLog "winget: $exe ($ver)"
             return $exe
         }
-        Start-Sleep -Seconds 5
+        Start-Sleep -Seconds 10
     }
-    throw 'A winget nem erheto el a javitas utan sem.'
+    throw 'A winget nem erheto el (a javitas utan sem).'
 }
 
 function Test-WingetPackageInstalled {
@@ -290,6 +348,69 @@ function Install-WingetPackage {
             return
         }
         throw ("winget install {0} sikertelen: 0x{1:X8}" -f $Id, $code)
+    }
+}
+
+# ------------------------------------------------------------
+# Parancsikon célja: ha a megadott úton nincs, a szokásos telepítési helyeken
+# keresi az exe-t név alapján (a winget néha más mappába telepít)
+# ------------------------------------------------------------
+function Resolve-ShortcutTarget {
+    param([Parameter(Mandatory)][string]$Target)
+    if (Test-Path $Target) { return $Target }
+    $name = Split-Path -Leaf $Target
+    $roots = @(
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'),
+        (Join-Path $env:ProgramFiles 'WinGet\Packages'),
+        $env:ProgramFiles,
+        ${env:ProgramFiles(x86)},
+        (Join-Path $env:LOCALAPPDATA 'Programs')
+    ) | Where-Object { $_ -and (Test-Path $_) }
+    foreach ($r in $roots) {
+        $hit = Get-ChildItem -Path $r -Filter $name -Recurse -Depth 3 -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($hit) { return $hit.FullName }
+    }
+    return $null
+}
+
+# ------------------------------------------------------------
+# Office – az Office Deployment Tool (setup.exe) közvetlenül a Microsofttól,
+# így a wingettől független
+# ------------------------------------------------------------
+function Get-OfficeProductIds {
+    param([Parameter(Mandatory)][string]$ConfigXml)
+    [xml]$x = Get-Content -Path $ConfigXml -Raw -Encoding UTF8
+    return @($x.Configuration.Add.Product | ForEach-Object { $_.ID })
+}
+
+function Test-OfficeInstalled {
+    param([string[]]$ProductIds)
+    $c2r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction SilentlyContinue
+    if (-not $c2r -or -not $c2r.ProductReleaseIds) { return $false }
+    $installed = @($c2r.ProductReleaseIds -split ',' | ForEach-Object { $_.Trim() })
+    foreach ($id in $ProductIds) { if ($installed -notcontains $id) { return $false } }
+    return $true
+}
+
+function Install-Office {
+    param(
+        [Parameter(Mandatory)][string]$ConfigXml,
+        [Parameter(Mandatory)][string]$OdtUrl,
+        [Parameter(Mandatory)][string]$DownloadDir
+    )
+    $ids = Get-OfficeProductIds -ConfigXml $ConfigXml
+    if (Test-OfficeInstalled -ProductIds $ids) { return 'SKIP: mar telepitve' }
+    $odt = Join-Path $DownloadDir 'office_setup.exe'
+    Invoke-SetupDownload -Url $OdtUrl -OutFile $odt | Out-Null
+    # Csak érvényes Microsoft-aláírású telepítőt futtatunk
+    $sig = Get-AuthenticodeSignature -FilePath $odt
+    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+        throw "Az Office telepito alairasa nem ervenyes Microsoft-alairas ($($sig.Status))"
+    }
+    Write-SetupLog "Office telepitese: $($ids -join ', ') - 10-30 perc, a hatterben fut, ablak nem jelenik meg..."
+    $p = Start-SetupProcess -FilePath $odt -ArgumentList @('/configure', "`"$ConfigXml`"") -WorkingDirectory $DownloadDir -TimeoutMinutes 120
+    if ($p.ExitCode -ne 0 -or -not (Test-OfficeInstalled -ProductIds $ids)) {
+        throw ("Office telepites sikertelen (exit {0}). Az Office naplo a %TEMP% mappaban van (<gepnev>-*.log)." -f $p.ExitCode)
     }
 }
 

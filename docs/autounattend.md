@@ -18,6 +18,19 @@ a legenerált XML később visszatölthető a generátorba, így szerkeszthető 
 
 A legenerált fájlt mentsd a telepítő pendrive gyökerébe `autounattend.xml` néven.
 
+### Kézi kiegészítés: BitLocker automatikus titkosítás tiltása
+
+Helyi fiókkal a Windows 11 telepítéskor magától bekapcsolja az eszköztitkosítást, de a helyreállítási
+kulcsot nem menti sehova (csak Microsoft-fiókba tudná). Ez utólag már késő, ezért a válaszfájl
+`Specialize.ps1` részébe (a `net.exe accounts ...` blokk után) kézzel bekerült ez a blokk.
+**Ha újragenerálod az XML-t, tedd vissza:**
+
+```
+	{
+		reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\BitLocker" /v "PreventDeviceEncryption" /t REG_DWORD /d 1 /f;
+	};
+```
+
 ## Honnan veszi a setupot?
 
 A `bootstrap.ps1` két forrást keres, ebben a sorrendben:
@@ -36,8 +49,8 @@ A `bootstrap.ps1` két forrást keres, ebben a sorrendben:
   pedig **külön ablakban, színes naplóval** indul. Ez a végén nyitva marad (összefoglaló), és 60 mp múlva
   újraindul a gép. Ha a bootstrap hibát kap (pl. nem tud letölteni), a naplóját megnyitja a Jegyzettömbben.
 - Az első bejelentkezés után a setup magától fut. Ha közben újraindul a gép, a következő
-  bejelentkezéskor folytatja. A végén újraindít, és a maradék Windows frissítéseket egy
-  SYSTEM-ként futó ütemezett feladat telepíti, bejelentkezés nélkül.
+  bejelentkezéskor folytatja. A végén újraindít, és a Windows frissítéseket egy
+  SYSTEM-ként futó ütemezett feladat telepíti a háttérben, bejelentkezés nélkül is.
 
 ## Tesztelés VirtualBoxban
 

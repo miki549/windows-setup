@@ -14,9 +14,12 @@
 
     WindowsUpdate = @{
         Enabled   = $true
-        # Az első kör a setup elején fut. A setup végén egy SYSTEM-ként futó
-        # ütemezett feladat jön létre, ami minden indításkor újra keres, telepít,
-        # szükség esetén újraindít – amíg van frissítés, de legfeljebb ennyiszer:
+        # $true: egy frissítési kör a setup ELEJÉN (friss gépen akár 40 perc, mielőtt bármi települne).
+        # $false: a frissítés csak a setup utáni újraindítástól fut, a háttérben.
+        AtStart   = $false
+        # A setup végén egy SYSTEM-ként futó ütemezett feladat jön létre, ami minden
+        # indításkor keres, telepít, szükség esetén újraindít – amíg van frissítés,
+        # de legfeljebb ennyiszer:
         MaxPasses = 5
     }
 
@@ -94,10 +97,13 @@
     # A Canon most kézi telepítőként megy (ManualInstallers), így ez üres.
     Printers = @()
 
-    # Microsoft 365 / Office: winget + Office Deployment Tool XML (magyar nyelvvel)
+    # Office: az Office Deployment Tool-t (setup.exe) közvetlenül a Microsoft CDN-jéről
+    # tölti le (aláírás-ellenőrzéssel), és a config\office.xml alapján telepít.
+    # Nem függ a wingettől.
     Office = @{
         Enabled = $true
         Config  = 'config\office.xml'
+        OdtUrl  = 'https://officecdn.microsoft.com/pr/wsus/setup.exe'
     }
 
     Power = @{

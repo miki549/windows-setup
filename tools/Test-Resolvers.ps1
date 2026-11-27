@@ -59,6 +59,7 @@ foreach ($i in $cfg.Installers) { Test-Url $i.Name $i.Url -Required; Test-Url "$
 foreach ($p in $cfg.Printers) { Test-Url "$($p.Name) driver" $p.DriverZipUrl -Required }
 foreach ($m in $cfg.ManualInstallers) { Test-Url $m.Name $m.Url }
 Test-Url 'Hatterkep' $cfg.Wallpaper.Url
+Test-Url 'Office Deployment Tool' $cfg.Office.OdtUrl -Required
 
 if ($failed -gt 0) { Write-Host "$failed hiba." -ForegroundColor Red; exit 1 }
 Write-Host 'OK' -ForegroundColor Green

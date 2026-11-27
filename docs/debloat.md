@@ -42,6 +42,7 @@ szervezet kezeli” felirattal. Visszaállítani csak a Win11Debloattal vagy a r
 | `DisableFastStartup` | Kikapcsolja a gyors rendszerindítást (hibernált kernel). A hidegindítás kicsit lassabb, cserébe a leállítás valódi leállítás, ami dual bootnál és drivercseréknél jobb. |
 | `DisableStickyKeys` | Az 5× Shift nem dobja fel a Beragadó billentyűk ablakot (játék közben hasznos). |
 | `EnableWindowsSubsystemForLinux` | Bekapcsolja a WSL-t (opcionális Windows-szolgáltatás, újraindítás kell). |
+| `DisableBitlockerAutoEncryption` | Megakadályozza a BitLocker automatikus eszköztitkosítását. A már titkosított lemezt **nem** fejti vissza, ezért az új telepítésnél ezt az `autounattend.xml` már a telepítés közben beállítja (lásd docs/autounattend.md). |
 
 ### Start menü, keresés
 | Tweak | Mit csinál |
@@ -50,11 +51,13 @@ szervezet kezeli” felirattal. Visszaállítani csak a Win11Debloattal vagy a r
 | `DisableStoreSearchSuggestions` | Nem ajánl Microsoft Store appokat a keresésben. |
 | `DisableStartPhoneLink` | Kiveszi a Telefonos kapcsolat panelt a Start menüből (ha van párosított telefonod). |
 | `ClearStart` | Minden rögzített ikont levesz a Start menüből, **csak a te fiókodnál**. |
+| `DisableStartRecommended` 🔒 | Elrejti a Start menü „Ajánlott” részét (legutóbbi fájlok, új appok, ajánlások). |
 
 ### Tálca
 | Tweak | Mit csinál |
 |---|---|
 | `TaskbarAlignLeft` | A tálca ikonjai balra kerülnek (Windows 10-es elrendezés). |
+| `DisableWidgets` | Kikapcsolja a widgeteket (időjárás/hírek gomb a tálcán és a zárolási képernyőn). |
 | `HideSearchTb` | Elrejti a keresés ikont a tálcáról (a Win billentyű + gépelés ugyanúgy keres). |
 | `HideTaskview` | Elrejti a Feladatnézet gombot (Win+Tab továbbra is működik). |
 | `EnableEndTask` | A tálcán jobb klikkre megjelenik a „Feladat befejezése” (kényszerített bezárás). |
@@ -66,6 +69,12 @@ szervezet kezeli” felirattal. Visszaállítani csak a Win11Debloattal vagy a r
 | `ShowHiddenFolders` | Megjeleníti a rejtett fájlokat, mappákat és meghajtókat. |
 | `EnableDarkMode` | Sötét téma a rendszernek és az appoknak. |
 | `DisableDesktopSpotlight` 🔒 | Kikapcsolja a Windows Spotlight asztali hátteret (a setup úgyis saját háttérképet állít be). |
+
+### Játék
+| Tweak | Mit csinál |
+|---|---|
+| `DisableGameBarIntegration` | Nem jön fel az „ms-gamebar” ablak játékindításkor vagy kontroller csatlakoztatásakor (a Game Bar el van távolítva). |
+| `DisableDVR` 🔒 | Kikapcsolja az Xbox játék- és képernyőfelvételt (felvételre ott az NVIDIA app). |
 
 ### AI funkciók
 | Tweak | Mit csinál |
@@ -92,17 +101,40 @@ A teljes listát a `tools\Test-DebloatConfig.ps1` kiírja. Néhány, ami a te g�
 
 | Tweak | Mit csinál |
 |---|---|
-| `DisableWidgets` | Kikapcsolja a Widgeteket a tálcán és a zárolási képernyőn. |
 | `DisableChromeAI` | Kikapcsolja a Chrome AI-funkcióit (Chrome-ot telepítesz). |
-| `DisableStartRecommended` | Elrejti a „Javasolt” részt a Start menüben. |
 | `DisableMouseAcceleration` | Kikapcsolja az „Egérmutató pontosságának növelése” gyorsítást (játékhoz). |
 | `RevertContextMenu` | Visszahozza a Windows 10-es jobbklikk-menüt („További beállítások” nélkül). |
-| `DisableGameBarIntegration`, `DisableDVR` | Xbox Game Bar integráció és háttérfelvétel kikapcsolása. |
 | `HideChat` | Elrejti a Csevegés/Meet Now ikont. |
 | `DisableStartupDelay` | Nincs késleltetés az automatikusan induló programoknál. |
 | `ExplorerToThisPC` | Az Intéző az „Ez a gép” nézettel nyílik meg. |
 | `EnableWindowsSandbox` | Bekapcsolja a Windows Sandboxot (a setup teszteléséhez is jó, lásd README). |
-| `DisableBitlockerAutoEncryption` | Nem titkosítja automatikusan a meghajtót. Biztonsági kompromisszum: ha sokat telepítesz újra, ez megkímél a helyreállítási kulcs keresgélésétől, cserébe ellopott gépen az adat titkosítatlan. |
+
+## Eltávolított beépített appok
+
+A `config\debloat.json` `Apps` listája. A külső gyártós (HP, Dell, Lenovo...) és reklámappokon túl
+ezek a Windowsba gyárilag beépített appok mennek:
+
+- **Xbox:** Xbox app (`Microsoft.GamingApp`), Game Bar (`Microsoft.XboxGamingOverlay`, `Microsoft.XboxGameOverlay`)
+- **Microsoft-szolgáltatások:** OneDrive, Outlook (új), Teams, Microsoft 365 (Office Hub), Microsoft 365 Companions,
+  To Do, OneNote, Clipchamp, Power Automate, PC Manager, Dev Home, Családi biztonság, Gyorssegéd
+- **Telefon:** Telefonos kapcsolat (`Microsoft.YourPhone`), Mobileszközök (`MicrosoftWindows.CrossDevice`)
+- **Widgetek:** `MicrosoftWindows.Client.WebExperience`, `Microsoft.StartExperiencesApp`
+- **Egyéb:** Első lépések, Visszajelzési központ, Térképek, Óra, Hangrögzítő, Öntapadó jegyzetek (Sticky Notes),
+  Filmek és TV, Solitaire, Bing-appok (Hírek, Időjárás...), Windows App / Távoli asztal (Store),
+  és a megszűnt appok (Posta és Naptár, Személyek, Paint 3D, Skype)
+
+**Szándékosan megmaradnak** (a Win11Debloat is „nem ajánlott” vagy hasznos eszköz):
+
+| App | Miért marad |
+|---|---|
+| Microsoft Store | Ezen keresztül frissül a winget (App Installer) és sok rendszerkomponens. |
+| Edge | A Windows részei (súgó, widgetek, egyes beállítások) erre támaszkodnak; eltávolítása nem támogatott. |
+| Terminal | Fejlesztéshez kell; a PowerShell/cmd alapértelmezett ablaka. |
+| Xbox Identity Provider, Xbox TCUI, Game Speech Window | Láthatatlan keretrendszerek. Néhány Steames játék is ezekkel lép be Xbox-fiókba (pl. Forza, Halo, Minecraft); nélkülük nem indulnak. |
+| Fényképek, Számológép, Jegyzettömb, Paint, Képmetsző, Médialejátszó, Kamera | Alap eszközök, a te programlistádban nincs helyettük másik (képnézegető, médialejátszó, webkamera-teszt). |
+| Súgó kérése (`Microsoft.GetHelp`) | A Windows hibaelhárítói használják. |
+
+Ha mégis el akarsz távolítani valamit, az app ID-ját a `tools\Test-DebloatConfig.ps1` kiírja.
 
 ## Hogyan módosítsd kényelmesen
 

@@ -96,15 +96,18 @@ if ($Test) { $NoReboot = $true; Write-Host 'TESZT MOD: visszaallitasi pont, Wind
 # ============================================================
 function Invoke-WindowsUpdatePass {
     Install-GalleryModule -Name PSWindowsUpdate
-    $found = @(Get-WindowsUpdate -ErrorAction SilentlyContinue)
-    if ($found.Count -eq 0) {
-        Write-SetupLog 'Windows Update: nincs uj frissites.'
-        return 0
-    }
-    Write-SetupLog "Windows Update: $($found.Count) frissites telepitese..."
+    Write-SetupLog 'Windows Update: frissitesek keresese es telepitese...'
+    # Egyetlen hívás: keresés + letöltés + telepítés, menet közben naplózva
+    $titles = New-Object 'System.Collections.Generic.HashSet[string]'
     Get-WindowsUpdate -AcceptAll -Install -IgnoreReboot -IgnoreUserInput -ErrorAction Continue |
-        ForEach-Object { Write-SetupLog ("  {0} {1}" -f $_.Result, $_.Title) }
-    return $found.Count
+        ForEach-Object { $_ } |
+        ForEach-Object {
+            Write-SetupLog ("  {0} {1}" -f $_.Result, $_.Title)
+            if ($_.Title) { [void]$titles.Add([string]$_.Title) }
+        }
+    if ($titles.Count -eq 0) { Write-SetupLog 'Windows Update: nincs uj frissites.' }
+    else { Write-SetupLog "Windows Update: $($titles.Count) frissites feldolgozva." }
+    return $titles.Count
 }
 
 # ============================================================
@@ -160,8 +163,9 @@ if ($cfg.RestorePoint -and -not $Test) {
     }
 }
 
-# --- Windows Update (első kör) --------------------------------------------
-if ($doWindowsUpdate) {
+# --- Windows Update (első kör, csak ha AtStart = $true) ---------------------
+# Alapból kimarad: a frissítések a setup utáni újraindítástól a háttérben futnak.
+if ($doWindowsUpdate -and $cfg.WindowsUpdate.AtStart) {
     Invoke-SetupStep 'Windows Update (1. kor)' { [void](Invoke-WindowsUpdatePass) }
 }
 
@@ -183,7 +187,8 @@ if ($cfg.Debloat.Enabled) {
         Expand-Archive -Path $zip -DestinationPath $dir -Force
         $ps1 = Get-ChildItem -Path $dir -Recurse -Filter 'Win11Debloat.ps1' | Select-Object -First 1
         if (-not $ps1) { throw 'Win11Debloat.ps1 nem talalhato a csomagban' }
-        $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$($ps1.FullName)`"", '-Silent', '-Config', "`"$configFile`"")
+        # -LogPath: a Win11Debloat.log a munkakönyvtárba kerül (a letöltések a végén törlődnek)
+        $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$($ps1.FullName)`"", '-Silent', '-Config', "`"$configFile`"", '-LogPath', "`"$WorkDir`"")
         $p = Start-SetupProcess -FilePath 'powershell.exe' -ArgumentList $argList -NoNewWindow -TimeoutMinutes 45
         if ($p.ExitCode -ne 0) { throw "Win11Debloat exit code: $($p.ExitCode)" }
     }
@@ -211,21 +216,25 @@ public static class WinSetupWallpaper {
 # --- winget programok ------------------------------------------------------
 if ($script:Winget) {
     foreach ($id in $cfg.WingetApps) {
+        # Ha közben a Store frissítette a wingetet, az útvonal megváltozhat
+        if (-not (Get-WingetVersion $script:Winget)) { $script:Winget = Get-WingetExe }
         Invoke-SetupStep "winget: $id" { Install-WingetPackage -Winget $script:Winget -Id $id }
     }
 } else {
-    Write-SetupLog 'winget nem erheto el, a programok telepitese kimarad (kovetkezo futtataskor ujraprobalja).' 'ERROR'
+    Write-SetupLog 'winget nem erheto el, a programok telepitese kimarad (ujrafuttataskor ujraprobalja).' 'ERROR'
+    Add-SetupResult -Name 'winget programok' -Status 'HIBA' -Detail 'winget nem erheto el - futtasd ujra a setupot'
 }
 
-# --- Parancsikonok -----------------------------------------------------------
-if ($cfg.Shortcuts) {
+# --- Parancsikonok (a winget programokhoz) ------------------------------------
+if ($cfg.Shortcuts -and $script:Winget) {
     Invoke-SetupStep 'Parancsikonok' {
         $desktop = [Environment]::GetFolderPath('Desktop')
         $shell = New-Object -ComObject WScript.Shell
         $missing = @()
         foreach ($s in $cfg.Shortcuts) {
-            $target = Expand-SetupPath $s.Target
-            if (-not (Test-Path $target)) { $missing += $s.Name; Write-SetupLog "Parancsikon: nincs meg a cel ($target)" 'WARN'; continue }
+            $wanted = Expand-SetupPath $s.Target
+            $target = Resolve-ShortcutTarget -Target $wanted
+            if (-not $target) { $missing += $s.Name; Write-SetupLog "Parancsikon: nincs meg a cel ($wanted)" 'WARN'; continue }
             $lnk = $shell.CreateShortcut((Join-Path $desktop "$($s.Name).lnk"))
             $lnk.TargetPath = $target
             $lnk.WorkingDirectory = Split-Path -Parent $target
@@ -279,18 +288,21 @@ foreach ($pr in $cfg.Printers) {
     }
 }
 
-# --- Office (Microsoft 365) --------------------------------------------------
-if ($cfg.Office.Enabled -and $script:Winget) {
-    Invoke-SetupStep 'Microsoft 365 / Office' {
+# --- Office --------------------------------------------------------------------
+# Az Office Deployment Tool-t közvetlenül a Microsofttól tölti le, így a wingettől független.
+if ($cfg.Office.Enabled) {
+    Invoke-SetupStep 'Office' {
         $xml = Resolve-RepoPath $cfg.Office.Config
         if (-not (Test-Path $xml)) { throw "Nincs meg az Office config: $xml" }
-        Install-WingetPackage -Winget $script:Winget -Id 'Microsoft.Office' -Override "/configure `"$xml`""
+        $odtUrl = $cfg.Office.OdtUrl
+        if (-not $odtUrl) { $odtUrl = 'https://officecdn.microsoft.com/pr/wsus/setup.exe' }
+        Install-Office -ConfigXml $xml -OdtUrl $odtUrl -DownloadDir $DownloadDir
     }
 }
 
 # --- Energiaséma, kijelző, alvás -------------------------------------------
 if ($cfg.Power) {
-    Invoke-SetupStep 'Energiaseme' {
+    Invoke-SetupStep 'Energiasema' {
         $battery = Test-HasBattery
         if ($battery -and -not $cfg.Power.ApplyOnBattery) {
             # Laptopon csak a hálózati (AC) időzítéseket állítjuk, a sémát és az akkus értékeket nem
@@ -364,14 +376,25 @@ Copy-Item -Path (Join-Path $WorkDir 'setup.log') -Destination (Join-Path $deskto
 Copy-Item -Path $summaryPath -Destination (Join-Path $desktop 'setup_osszefoglalo.txt') -Force
 
 $failed = @($results | Where-Object { $_.Status -eq 'HIBA' })
+$rerunLnk = Join-Path $desktop 'WinSetup ujrafuttatasa.lnk'
 if ($failed.Count -gt 0) {
-    Write-SetupLog "$($failed.Count) lepes sikertelen. Javitas utan futtasd ujra a setupot: a kesz lepeseket kihagyja." 'WARN'
+    # Asztali ikon az újrafuttatáshoz: a kész lépéseket kihagyja, csak a hibásakat próbálja újra
+    $shell = New-Object -ComObject WScript.Shell
+    $lnk = $shell.CreateShortcut($rerunLnk)
+    $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $lnk.Arguments = "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$ScriptPath`""
+    $lnk.WorkingDirectory = $RepoRoot
+    $lnk.Save()
+    Write-SetupLog "$($failed.Count) lepes sikertelen. Az asztali 'WinSetup ujrafuttatasa' ikonnal inditsd ujra: a kesz lepeseket kihagyja." 'WARN'
+} else {
+    Remove-Item -Path $rerunLnk -Force -ErrorAction SilentlyContinue
 }
 
 Unregister-ResumeTask
 if ($doWindowsUpdate) {
     # Újraindítás után SYSTEM-ként folytatja a frissítéseket, bejelentkezés nélkül is
     Register-UpdateTask -ScriptPath $ScriptPath
+    Write-SetupLog 'Windows Update utemezett feladat beallitva: ujrainditas utan a hatterben folytatja.'
 }
 
 Remove-Item -Path $DownloadDir -Recurse -Force -ErrorAction SilentlyContinue

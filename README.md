@@ -12,7 +12,7 @@ windows-setup/
 ├─ config/
 │  ├─ setup.psd1             # ← EZT szerkeszd: programok, telepítők, nyomtató, energia...
 │  ├─ debloat.json           # Win11Debloat beállítások (leírás: docs/debloat.md)
-│  └─ office.xml             # Microsoft 365 telepítés, magyar nyelvvel
+│  └─ office.xml             # Office (Word, Excel, PowerPoint, Access), magyar + angol
 ├─ custom/                   # saját .ps1 lépések (lásd custom/README.md)
 ├─ lib/WinSetup.psm1         # segédfüggvények
 ├─ tools/
@@ -46,31 +46,36 @@ visszaállítási pont és újraindítás nélkül).
 1. A repót bemásolja a `%ProgramData%\WinSetup\repo` mappába, és regisztrál egy bejelentkezéskor
    induló feladatot. Ha közben újraindul a gép, onnan folytatja.
 2. Rendszer-visszaállítási pont.
-3. Windows Update (első kör, újraindítás nélkül).
-4. winget telepítése/javítása (`Repair-WinGetPackageManager`). Friss gépen a winget gyakran még
-   nincs regisztrálva.
+3. Windows Update első kör: alapból **kimarad** (`WindowsUpdate.AtStart = $false`), hogy a
+   telepítések rögtön induljanak; a frissítések a setup utáni újraindítástól a háttérben futnak.
+4. winget: ha a gépen lévő működik, azt használja, és csak megpróbálja frissíteni
+   (`Repair-WinGetPackageManager`); ennek hibája nem állítja meg a setupot. Ha nem működik,
+   javítja (3 kísérlet, a háttérben futó winget folyamatok leállításával).
 5. Win11Debloat **rögzített verzióval**, SHA256-ellenőrzéssel, a `config\debloat.json` alapján.
 6. Háttérkép.
 7. winget programok egyenként (a már telepítetteket kihagyja).
-8. Asztali parancsikonok.
+8. Asztali parancsikonok. Ha a megadott úton nincs meg az exe, a szokásos telepítési
+   mappákban keresi név alapján.
 9. NVIDIA app: az aktuális telepítő linkjét a hivatalos oldalról olvassa ki, és csendben telepít
    (`-s`). Ha nem sikerül, a tartalék URL-ről tölt. NVIDIA GPU nélkül kihagyja.
 10. Egyedi telepítők (XPPen: Inno Setup, `/VERYSILENT`).
 11. Nyomtató driver `pnputil`-lal, ha a `Printers` listában van ilyen (most üres).
-12. Microsoft 365: `winget install Microsoft.Office --override "/configure config\office.xml"`.
+12. Office: az Office Deployment Tool (`setup.exe`) letöltése közvetlenül a Microsofttól (aláírás-ellenőrzéssel), majd `setup.exe /configure config\office.xml`. Nem függ a wingettől.
 13. Energiaséma és időzítések. Akkumulátoros gépen alapból csak a hálózati (AC) értékeket állítja.
 14. `custom\*.ps1` scriptek ABC sorrendben.
 15. `winget upgrade --all`.
 16. **Kézi telepítők** (most a Canon): letölti, elindítja, és megvárja, amíg végigkattintod.
     Szándékosan ez az utolsó telepítési lépés.
-17. Összefoglaló az asztalra (`setup_osszefoglalo.txt`, `setup_log.txt`). A maradék Windows
+17. Összefoglaló az asztalra (`setup_osszefoglalo.txt`, `setup_log.txt`). A Windows
     frissítésekhez létrehoz egy SYSTEM-ként futó, indításkor induló feladatot, ami addig
     frissít és indít újra, amíg van frissítés (legfeljebb `MaxPasses` kör), aztán törli magát.
     Végül újraindítás 60 mp múlva (megszakítás: `shutdown /a`).
 
 Minden lépés eredménye a `%ProgramData%\WinSetup\state.json`-ba kerül. **Ha valami nem sikerült**,
-javítsd, és futtasd újra a setupot: a kész lépéseket kihagyja, a sikerteleneket újra megpróbálja.
-Napló: `%ProgramData%\WinSetup\setup.log`. Visszaállítás: `rstrui.exe` → „WinSetup” pont.
+a setup az asztalra tesz egy **„WinSetup ujrafuttatasa”** ikont: ezzel újraindítva a kész lépéseket
+kihagyja, a sikerteleneket újra megpróbálja.
+Naplók: `%ProgramData%\WinSetup\setup.log`, `bootstrap.log`, `Win11Debloat.log`; a válaszfájl
+lépései: `C:\Windows\Setup\Scripts\*.log`. Visszaállítás: `rstrui.exe` → „WinSetup” pont.
 
 ## Testreszabás
 
