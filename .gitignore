@@ -3,3 +3,6 @@
 
 # Az autounattend.xml-ben a fiók jelszava gyakorlatilag olvasható – publikus repóba ne kerüljön
 autounattend.xml
+
+# Helyi, nem verziózott fájlok (pl. gyártói telepítők vizsgálathoz)
+_local/
