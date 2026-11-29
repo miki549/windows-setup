@@ -110,13 +110,15 @@
         OdtUrl  = 'https://officecdn.microsoft.com/pr/wsus/setup.exe'
     }
 
+    # Energiaséma és időzítések – a setup pontosan ezt alkalmazza (a konfigurátorban gépenként állítod).
+    # Plan: 'UltimatePerformance' | 'HighPerformance' | 'Balanced' | '' (ne nyúljon hozzá)
+    # Percben, 0 = soha. AC = hálózatról, DC = akkumulátorról (asztali gépen a DC hatástalan).
     Power = @{
-        Plan             = 'UltimatePerformance'   # 'UltimatePerformance' | 'HighPerformance' | 'Balanced' | '' (ne nyúljon hozzá)
-        MonitorTimeoutAC = 0                       # perc, 0 = soha
-        StandbyTimeoutAC = 0
-        # Akkumulátoros gépen a fenti sémát és az akkus (DC) beállításokat csak akkor
-        # alkalmazza, ha ez $true. Alapból laptopon nem kapcsolja ki az alvást akkuról.
-        ApplyOnBattery   = $false
+        Plan      = 'UltimatePerformance'
+        MonitorAC = 0
+        SleepAC   = 0
+        MonitorDC = 10
+        SleepDC   = 30
     }
 
     # A custom\ mappában lévő saját .ps1 scriptek futtatása.
@@ -135,6 +137,38 @@
         Enabled = $true
         Dir     = 'userfiles'
     }
+
+    # Git és GitHub: a programok és a .ssh után beállítja a git felhasználót, és klónozza a repókat.
+    # Repos: teljes git URL-ek (SSH: git@github.com:tulajdonos/repo.git – a .ssh kulcsokkal, privát
+    # repókhoz is; HTTPS: https://github.com/tulajdonos/repo.git – csak publikus repók).
+    # Jelszavas SSH kulccsal a klónozás nem fut le (nem akad meg, hanem hibát jelez).
+    # A grafikus konfigurátor "Git és GitHub" füle tölti ki.
+    Git = @{
+        Name     = ''
+        Email    = ''
+        CloneDir = '%USERPROFILE%\repositories'
+        Repos    = @()
+    }
+
+    # VS Code bővítmények (azonosító: kiado.nev, pl. 'ms-python.python'), a VS Code telepítése után.
+    VsCodeExtensions = @()
+
+    # Tailscale: a telepítése után automatikus csatlakozás a tailnetedhez.
+    # Az auth key NEM itt van: a konfigurátor a config\tailscale-authkey.txt fájlba írja,
+    # amit a setup sikeres használat után töröl a gépről (a pendrive-on megmarad).
+    Tailscale = @{
+        Enabled    = $false
+        Unattended = $true      # bejelentkezés nélkül is kapcsolódjon (Windows "unattended" mód)
+        ExtraArgs  = ''         # további 'tailscale up' kapcsolók, pl. '--accept-routes'
+    }
+
+    # Indítópult: mely programok induljanak a géppel (mint a Feladatkezelő "Indítás" lapja).
+    # Name     = a Run bejegyzés neve, vagy az Indítópult mappabeli parancsikon fájlneve
+    # Enabled  = $true: induljon, $false: ne induljon
+    # Location = 'Run' (mindegyik Run kulcs) | 'HKCU' | 'HKLM' | 'HKLM32' | 'StartupUser' | 'StartupCommon'
+    # Command  = (opcionális) ha engedélyezett és a bejegyzés hiányzik, ezzel létrehozza
+    # Példa: @{ Name = 'Discord'; Enabled = $false; Location = 'Run' }
+    StartupApps = @()
 
     # Kézi telepítők: a setup LEGVÉGÉN indulnak, minden automatikus lépés után.
     # Ezeken végig kell kattintani; a setup megvárja, amíg végzel.

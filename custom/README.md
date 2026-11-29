@@ -1,7 +1,7 @@
 # custom/ – saját lépések
 
-Az ide tett `.ps1` fájlokat a setup a programok, a nyomtató, az Office és az energiaséma
-után futtatja. A sorrendet kétféleképp adhatod meg:
+Az ide tett `.ps1` fájlokat a setup **legutolsó lépésként** futtatja: minden más (programok,
+Office, beállítások, Git, a kézi telepítők) után, közvetlenül az összefoglaló és az újraindítás előtt. A sorrendet kétféleképp adhatod meg:
 
 - **Grafikus konfigurátorral** (`tools\Build-WinSetupUSB.ps1`, „Saját scriptek” fül): ott
   kipipálod, melyik fusson, és átrendezed a sorrendet. Ilyenkor a config `CustomScripts.Order`
@@ -30,8 +30,8 @@ Szabályok:
   sort a `%ProgramData%\WinSetup\state.json`-ból.
 - Alapesetben a scriptnek **felügyelet nélkül** kell lefutnia. Ha viszont szándékosan egy
   interaktív programot indítasz (amit végig kell kattintani/kilépni belőle), az is működik:
-  a setup megvárja, amíg a folyamat véget ér, és csak utána megy tovább. Ne feledd, hogy ez a
-  lépés a nyomtató és az Office után, de az újraindítás előtt fut.
+  a setup megvárja, amíg a folyamat véget ér, és csak utána megy tovább. Ez a lépés minden
+  más után, de az újraindítás előtt fut.
 - Munkakönyvtárként ez a mappa van beállítva, így a mellé tett fájlokat relatív úttal is eléred.
 - Ha a repó publikus, az ide tett fájlok is publikusak.
 

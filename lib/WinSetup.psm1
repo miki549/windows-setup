@@ -196,10 +196,14 @@ function Start-SetupProcess {
         [string]$WorkingDirectory,
         [switch]$NoNewWindow,
         [ValidateSet('Normal', 'Minimized', 'Hidden', 'Maximized')][string]$WindowStyle,
-        [int]$TimeoutMinutes = 60
+        [int]$TimeoutMinutes = 60,
+        [string]$RedirectStandardError,
+        [string]$RedirectStandardOutput
     )
     $params = @{ FilePath = $FilePath; PassThru = $true }
     if ($ArgumentList) { $params.ArgumentList = $ArgumentList }
+    if ($RedirectStandardError) { $params.RedirectStandardError = $RedirectStandardError }
+    if ($RedirectStandardOutput) { $params.RedirectStandardOutput = $RedirectStandardOutput }
     if ($WorkingDirectory) { $params.WorkingDirectory = $WorkingDirectory }
     if ($NoNewWindow) { $params.NoNewWindow = $true }
     elseif ($WindowStyle) { $params.WindowStyle = $WindowStyle }
@@ -420,6 +424,209 @@ function Install-Office {
     if ($p.ExitCode -ne 0 -or -not (Test-OfficeInstalled -ProductIds $ids)) {
         throw ("Office telepites sikertelen (exit {0}). Az Office naplo a %TEMP% mappaban van (<gepnev>-*.log)." -f $p.ExitCode)
     }
+}
+
+# ------------------------------------------------------------
+# Git: telepítés utáni beállítás és repók klónozása
+# ------------------------------------------------------------
+# A frissen (wingettel) telepített Git még nincs benne ennek a folyamatnak a PATH-jában
+function Get-GitExe {
+    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+    $cmd = Get-Command git.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { return $cmd.Source }
+    foreach ($p in @("$env:ProgramFiles\Git\cmd\git.exe", "${env:ProgramFiles(x86)}\Git\cmd\git.exe", "$env:LOCALAPPDATA\Programs\Git\cmd\git.exe")) {
+        if ($p -and (Test-Path $p)) { return $p }
+    }
+    return $null
+}
+
+# A GitHub hivatalos SSH host kulcsai a known_hosts-ba, HTTPS-en (api.github.com/meta) letöltve –
+# így az első kapcsolódáskor nem kell "vakon" elfogadni a szerver kulcsát.
+function Add-GitHubKnownHosts {
+    $sshDir = Join-Path $env:USERPROFILE '.ssh'
+    if (-not (Test-Path $sshDir)) { New-Item -ItemType Directory -Path $sshDir -Force | Out-Null }
+    $kh = Join-Path $sshDir 'known_hosts'
+    $r = Invoke-WebRequest -Uri 'https://api.github.com/meta' -UseBasicParsing -TimeoutSec 30 -UserAgent 'WinSetup'
+    $meta = ConvertFrom-Json -InputObject $r.Content
+    $keys = @($meta.ssh_keys | Where-Object { $_ })
+    if ($keys.Count -eq 0) { throw 'A GitHub nem adott vissza SSH host kulcsot.' }
+    $existing = @()
+    if (Test-Path $kh) { $existing = @(Get-Content -Path $kh) }
+    $add = @($keys | ForEach-Object { "github.com $_" } | Where-Object { $existing -notcontains $_ })
+    if ($add.Count -gt 0) { Add-Content -Path $kh -Value $add -Encoding ASCII }
+}
+
+# Repók klónozása a megadott mappába. A már létező (nem üres) mappát kihagyja.
+# Jelszó/kérdés esetén nem akad meg, hanem hibával leáll (BatchMode, GIT_TERMINAL_PROMPT=0).
+# Visszaadja a sikertelen repók nevét.
+function Invoke-GitClone {
+    param(
+        [Parameter(Mandatory)][string]$Git,
+        [Parameter(Mandatory)][string[]]$Repos,
+        [Parameter(Mandatory)][string]$Directory
+    )
+    $sshCmd = 'ssh -o BatchMode=yes'
+    if (@($Repos | Where-Object { $_ -match '^(git@|ssh://)' }).Count -gt 0) {
+        try { Add-GitHubKnownHosts }
+        catch {
+            Write-SetupLog "A GitHub host kulcsok letoltese sikertelen ($(Get-ShortMessage $_.Exception.Message)); az elso kapcsolodaskor fogadom el." 'WARN'
+            $sshCmd = 'ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new'
+        }
+    }
+    $saved = @{ GIT_SSH_COMMAND = $env:GIT_SSH_COMMAND; GIT_TERMINAL_PROMPT = $env:GIT_TERMINAL_PROMPT; GCM_INTERACTIVE = $env:GCM_INTERACTIVE }
+    $env:GIT_SSH_COMMAND = $sshCmd
+    $env:GIT_TERMINAL_PROMPT = '0'
+    $env:GCM_INTERACTIVE = 'never'
+    $failed = @()
+    try {
+        foreach ($url in $Repos) {
+            $name = (($url.TrimEnd('/') -split '[/:]')[-1]) -replace '\.git$', ''
+            $target = Join-Path $Directory $name
+            if ((Test-Path $target) -and @(Get-ChildItem -Path $target -Force -ErrorAction SilentlyContinue).Count -gt 0) {
+                Write-SetupLog "Git: '$name' mar letezik ($target), kihagyva"
+                continue
+            }
+            Write-SetupLog "Git clone: $url -> $target"
+            $errFile = Join-Path $env:TEMP ("winsetup-git-$name.txt")
+            $p = Start-SetupProcess -FilePath $Git -ArgumentList @('clone', '--quiet', $url, "`"$target`"") -NoNewWindow -TimeoutMinutes 30 -RedirectStandardError $errFile
+            if ($p.ExitCode -ne 0) {
+                $failed += $name
+                $why = ''
+                if (Test-Path $errFile) {
+                    $why = (@(Get-Content -Path $errFile -ErrorAction SilentlyContinue | Where-Object { $_.Trim() }) | Select-Object -Last 3) -join ' | '
+                }
+                Write-SetupLog "Git clone sikertelen: $url (exit $($p.ExitCode)): $why" 'WARN'
+            }
+            Remove-Item -LiteralPath $errFile -Force -ErrorAction SilentlyContinue
+        }
+    } finally {
+        foreach ($k in @($saved.Keys)) {
+            if ($null -eq $saved[$k]) { Remove-Item -Path "Env:$k" -ErrorAction SilentlyContinue }
+            else { Set-Item -Path "Env:$k" -Value $saved[$k] }
+        }
+    }
+    return $failed
+}
+
+# ------------------------------------------------------------
+# Tailscale: csatlakozás a tailnethez auth key-jel
+# ------------------------------------------------------------
+function Connect-Tailscale {
+    param([Parameter(Mandatory)][string]$AuthKey, [switch]$Unattended, [string]$ExtraArgs)
+    $exe = $null
+    foreach ($p in @("$env:ProgramFiles\Tailscale\tailscale.exe", "${env:ProgramFiles(x86)}\Tailscale\tailscale.exe")) {
+        if ($p -and (Test-Path $p)) { $exe = $p; break }
+    }
+    if (-not $exe) { $c = Get-Command tailscale.exe -ErrorAction SilentlyContinue | Select-Object -First 1; if ($c) { $exe = $c.Source } }
+    if (-not $exe) { throw 'A Tailscale nincs telepitve (a programok kozott be kell pipalni).' }
+    # A Tailscale szolgáltatás a telepítés után pár másodperc alatt indul el
+    for ($i = 0; $i -lt 30; $i++) {
+        $svc = Get-Service -Name 'Tailscale' -ErrorAction SilentlyContinue
+        if ($svc -and $svc.Status -eq 'Running') { break }
+        if ($svc) { try { Start-Service -Name 'Tailscale' -ErrorAction Stop } catch { } }
+        Start-Sleep -Seconds 2
+    }
+    $tsArgs = @('up', "--authkey=$AuthKey")
+    if ($Unattended) { $tsArgs += '--unattended' }
+    if ($ExtraArgs) { $tsArgs += @($ExtraArgs -split '\s+' | Where-Object { $_ }) }
+    $p = Start-SetupProcess -FilePath $exe -ArgumentList $tsArgs -NoNewWindow -TimeoutMinutes 5
+    if ($p.ExitCode -ne 0) { throw "tailscale up sikertelen (exit $($p.ExitCode)). Lejart vagy mar felhasznalt auth key?" }
+    Write-SetupLog 'Tailscale: csatlakozva a tailnethez.'
+}
+
+# ------------------------------------------------------------
+# VS Code bővítmények
+# ------------------------------------------------------------
+function Get-VsCodeCli {
+    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+    $c = Get-Command code.cmd -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($c) { return $c.Source }
+    foreach ($p in @("$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd", "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd")) {
+        if (Test-Path $p) { return $p }
+    }
+    return $null
+}
+
+function Get-VsCodeInstalledExtensions {
+    param([Parameter(Mandatory)][string]$Code)
+    $ErrorActionPreference = 'Continue'   # a VS Code CLI figyelmeztetései (stderr) ne szakítsák meg
+    $out = & $Code --list-extensions 2>$null
+    return @($out | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+}
+
+# Telepíti a hiányzó bővítményeket; visszaadja azokat, amik utána sem lettek fent
+function Install-VsCodeExtensions {
+    param([Parameter(Mandatory)][string[]]$Extensions)
+    $code = Get-VsCodeCli
+    if (-not $code) { throw 'A VS Code nincs telepitve (a programok kozott be kell pipalni).' }
+    $installed = @(Get-VsCodeInstalledExtensions -Code $code)
+    $todo = @($Extensions | Where-Object { $installed -notcontains $_ })
+    if ($todo.Count -eq 0) { Write-SetupLog 'VS Code: minden bovitmeny megvan.'; return @() }
+    $cliArgs = @()
+    foreach ($e in $todo) { $cliArgs += @('--install-extension', $e) }
+    $cliArgs += '--force'
+    Write-SetupLog "VS Code: $($todo.Count) bovitmeny telepitese..."
+    $ErrorActionPreference = 'Continue'   # a VS Code CLI stderr-je ne szakítsa meg
+    # A kimenetet a naplóba írjuk, különben a függvény visszatérési értékébe keveredne
+    & $code @cliArgs 2>&1 | ForEach-Object { Write-SetupLog "  VS Code: $_" }
+    $installed = @(Get-VsCodeInstalledExtensions -Code $code)
+    return @($Extensions | Where-Object { $installed -notcontains $_ })
+}
+
+# ------------------------------------------------------------
+# Indítópult: programok automatikus indításának engedélyezése / tiltása.
+# Ugyanúgy, mint a Feladatkezelő "Indítás" lapja: a StartupApproved kulcsban
+# (0x02 = engedélyezve, 0x03 = letiltva). A letiltás előre is beírható: ha a program csak
+# később (pl. az első indításakor) veszi fel magát, akkor is letiltva marad.
+# Location: 'Run' (mindegyik Run kulcs) | 'HKCU' | 'HKLM' | 'HKLM32' | 'StartupUser' | 'StartupCommon'
+# ------------------------------------------------------------
+$script:StartupApprovedBase = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved'
+
+function Set-StartupApproval {
+    param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][bool]$Enabled, [string]$Location = 'Run')
+    $targets = switch ($Location) {
+        'HKCU'          { @{ Hive = 'HKCU'; Sub = 'Run' } }
+        'HKLM'          { @{ Hive = 'HKLM'; Sub = 'Run' } }
+        'HKLM32'        { @{ Hive = 'HKLM'; Sub = 'Run32' } }
+        'StartupUser'   { @{ Hive = 'HKCU'; Sub = 'StartupFolder' } }
+        'StartupCommon' { @{ Hive = 'HKLM'; Sub = 'StartupFolder' } }
+        default {
+            @{ Hive = 'HKCU'; Sub = 'Run' }
+            @{ Hive = 'HKLM'; Sub = 'Run' }
+            @{ Hive = 'HKLM'; Sub = 'Run32' }
+        }
+    }
+    $bytes = New-Object byte[] 12
+    if ($Enabled) { $bytes[0] = 2 } else { $bytes[0] = 3 }
+    foreach ($t in @($targets)) {
+        $key = '{0}:\{1}\{2}' -f $t.Hive, $script:StartupApprovedBase, $t.Sub
+        if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+        New-ItemProperty -Path $key -Name $Name -PropertyType Binary -Value $bytes -Force | Out-Null
+    }
+}
+
+# Ha egy engedélyezni kívánt Run bejegyzés hiányzik, létrehozza (ha a program exe-je megvan).
+# Ha a program bármelyik Run kulcsba már beírta magát (pl. telepítéskor), nem hoz létre másodikat.
+function Add-StartupRunEntry {
+    param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Command, [string]$Location = 'HKCU')
+    $runKeys = [ordered]@{
+        'HKCU'   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+        'HKLM'   = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
+        'HKLM32' = 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'
+    }
+    foreach ($k in $runKeys.Values) {
+        if (Get-ItemProperty -Path $k -Name $Name -ErrorAction SilentlyContinue) { return 'exists' }
+    }
+    $runKey = if ($runKeys.Contains($Location)) { $runKeys[$Location] } else { $runKeys['HKCU'] }
+    $expanded = [Environment]::ExpandEnvironmentVariables($Command)
+    $exe = $null
+    if ($expanded -match '^\s*"([^"]+)"') { $exe = $Matches[1] }
+    elseif ($expanded -match '^\s*(.+?\.exe)(\s|$)') { $exe = $Matches[1] }
+    if (-not $exe -or -not (Test-Path -LiteralPath $exe)) { return 'missing-exe' }
+    $type = if ($Command -match '%[^%]+%') { 'ExpandString' } else { 'String' }
+    if (-not (Test-Path $runKey)) { New-Item -Path $runKey -Force | Out-Null }
+    New-ItemProperty -Path $runKey -Name $Name -PropertyType $type -Value $Command -Force | Out-Null
+    return 'created'
 }
 
 # ------------------------------------------------------------

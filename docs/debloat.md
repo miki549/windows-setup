@@ -4,6 +4,13 @@ A setup a Win11Debloatot **rögzített verzióval** futtatja (`config\setup.psd1
 `Debloat.Sha256`), a beállításokat a `config\debloat.json`-ból veszi. Az alábbiak a
 2026.10.30-as verzió leírásai alapján készültek.
 
+A grafikus konfigurátor „Windows beállítások” fülén mindez pipálható, magyar magyarázattal. Ott a
+`config\debloat.json` az **alapérték**; a pendrive-ra a GUI-ban beállított változat kerül. A fül
+listája a `config\debloat-catalog.json`-ból épül, ami a rögzített verzió `Features.json` /
+`Apps.json` fájljaiból készült. **Ha a `Debloat.Tag`-et új verzióra emeled**, a katalógust is
+frissíteni kell (az új tweakek addig nem jelennek meg a GUI-ban; a régiek továbbra is működnek,
+ha a Win11Debloat még ismeri őket – ezt a `tools\Test-DebloatConfig.ps1` ellenőrzi).
+
 ## Fontos tudnivaló a config formátumáról
 
 - Ha egy tweak nevét a Win11Debloat nem ismeri, **szó nélkül kihagyja**. Ha egy app ID-t nem

@@ -46,6 +46,7 @@
 			</RunSynchronous>
 		</component>
 		<component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<ComputerName>{{COMPUTER_NAME}}</ComputerName>
 			<TimeZone>Central Europe Standard Time</TimeZone>
 		</component>
 	</settings>
@@ -219,6 +220,7 @@ try {
     Start-Process -FilePath 'notepad.exe' -ArgumentList "`"$logFile`""
 }
 		</File>
+{{WIFI_FILE}}
 		<File path="C:\Windows\Setup\Scripts\Specialize.ps1">
 $scripts = @(
 	{
@@ -227,6 +229,7 @@ $scripts = @(
 	{
 		reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\BitLocker" /v "PreventDeviceEncryption" /t REG_DWORD /d 1 /f;
 	};
+{{WIFI_SPECIALIZE}}
 );
 
 &amp; {

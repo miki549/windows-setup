@@ -1,0 +1,386 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WinSetup – pendrive készítő" Height="740" Width="1020" MinHeight="560" MinWidth="820" WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <Style TargetType="TabItem">
+      <Setter Property="Padding" Value="12,6"/>
+      <Setter Property="MinWidth" Value="150"/>
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#777"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style x:Key="Section" TargetType="TextBlock">
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Margin" Value="0,14,0,6"/>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <TabControl Grid.Row="0" TabStripPlacement="Left">
+
+      <!-- ===================== Programok ===================== -->
+      <TabItem Header="Programok">
+        <DockPanel Margin="8">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+            <Button x:Name="ScanApps" Content="A gépen lévő programok beolvasása" Padding="10,3"
+                    ToolTip="Összegyűjti (winget), mi van telepítve ezen a gépen. Csak a wingetről telepíthető programokat találja meg."/>
+            <TextBlock x:Name="ScanStatus" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="#555" TextWrapping="Wrap" MaxWidth="480"/>
+          </StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="AppsPanel"/>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+
+      <!-- ===================== Office ===================== -->
+      <TabItem Header="Office">
+        <StackPanel Margin="12">
+          <CheckBox x:Name="OfficeEnabled" Content="Office telepítése" FontWeight="Bold" Margin="0,0,0,10"/>
+          <TextBlock Text="Verzió:" Margin="0,4,0,2"/>
+          <ComboBox x:Name="OfficeProduct" Width="420" HorizontalAlignment="Left"/>
+          <TextBlock Text="Nyelvek:" Margin="0,12,0,2"/>
+          <StackPanel x:Name="OfficeLangs" Orientation="Horizontal"/>
+          <TextBlock Text="Appok:" Margin="0,12,0,2"/>
+          <WrapPanel x:Name="OfficeApps"/>
+        </StackPanel>
+      </TabItem>
+
+      <!-- ===================== Windows beállítások (Win11Debloat) ===================== -->
+      <TabItem Header="Windows beállítások">
+        <DockPanel Margin="8">
+          <TextBlock x:Name="DebloatInfo" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6"
+            Text="A Win11Debloat ezeket állítja be / távolítja el a friss gépen. Vidd az egeret egy sor fölé az eredeti (angol) leírásért."/>
+          <TabControl>
+            <TabItem Header="Beállítások">
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="TweaksPanel" Margin="6"/>
+              </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Eltávolítandó appok">
+              <DockPanel Margin="6">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                  <TextBlock Text="Keresés:" VerticalAlignment="Center"/>
+                  <TextBox x:Name="DebloatAppFilter" Width="260" Margin="8,0,0,0"/>
+                  <TextBlock x:Name="DebloatAppCount" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="#555"/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel x:Name="DebloatAppsPanel"/>
+                </ScrollViewer>
+              </DockPanel>
+            </TabItem>
+          </TabControl>
+        </DockPanel>
+      </TabItem>
+
+      <!-- ===================== Indítópult ===================== -->
+      <TabItem Header="Indítópult">
+        <DockPanel Margin="12">
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock TextWrapping="Wrap"
+              Text="Melyik program induljon el a géppel (mint a Feladatkezelő „Indítás” lapja). Pipa = induljon, üres = ne induljon. Csak a listában szereplőkhöz nyúl a setup; a letiltás akkor is érvényes, ha a program csak később (pl. az első indításakor) veszi fel magát az indítópultba."/>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
+              <Button x:Name="StartupScan" Content="Ennek a gépnek az indítópultja" Padding="10,3"
+                      ToolTip="Beolvassa, mi indul ezen a gépen (Run kulcsok és Indítópult mappák), a mostani engedélyezett / letiltott állapottal."/>
+              <TextBlock x:Name="StartupStatus" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="#555" TextWrapping="Wrap" MaxWidth="480"/>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBox x:Name="StartupManual" Width="300"
+                       ToolTip="A Run bejegyzés neve, ahogy a Feladatkezelő / regisztrációs adatbázis mutatja (pl. Discord, Spotify, Steam). Enter vagy Hozzáadás: letiltva kerül be."/>
+              <Button x:Name="StartupAdd" Content="Hozzáadás (letiltva)" Margin="8,0,0,0" Padding="10,0"/>
+              <Button x:Name="StartupRemove" Content="Kijelölt törlése" Margin="8,0,0,0" Padding="10,0"/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}"
+              Text="Ha egy engedélyezett program bejegyzése a friss gépen hiányzik, a setup létrehozza (ha a program már fent van)."/>
+          </StackPanel>
+          <ListBox x:Name="StartupList"/>
+        </DockPanel>
+      </TabItem>
+
+      <!-- ===================== VS Code ===================== -->
+      <TabItem Header="VS Code">
+        <DockPanel Margin="12">
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock TextWrapping="Wrap"
+              Text="A kipipált bővítményeket a VS Code telepítése után feltelepíti (a VS Code legyen bepipálva a Programok között)."/>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
+              <Button x:Name="VsScan" Content="Bővítmények beolvasása erről a gépről" Padding="10,3"/>
+              <TextBlock x:Name="VsStatus" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="#555" TextWrapping="Wrap" MaxWidth="480"/>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+            <TextBox x:Name="VsManual" Width="300" ToolTip="Bővítmény azonosító: kiado.nev, pl. ms-python.python – Enter vagy Hozzáadás"/>
+            <Button x:Name="VsAdd" Content="Hozzáadás" Margin="8,0,0,0" Padding="10,0"/>
+            <Button x:Name="VsRemove" Content="Kijelölt törlése" Margin="8,0,0,0" Padding="10,0"/>
+            <Button x:Name="VsAll" Content="Mind" Margin="16,0,0,0" Padding="8,0"/>
+            <Button x:Name="VsNone" Content="Egyik sem" Margin="6,0,0,0" Padding="8,0"/>
+          </StackPanel>
+          <ListBox x:Name="VsList"/>
+        </DockPanel>
+      </TabItem>
+
+      <!-- ===================== Rendszer ===================== -->
+      <TabItem Header="Rendszer">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="12">
+            <TextBlock Text="Gépnév" Style="{StaticResource Section}" Margin="0,0,0,6"/>
+            <TextBox x:Name="ComputerName" Width="220" HorizontalAlignment="Left"/>
+            <TextBlock Style="{StaticResource Hint}"
+              Text="Üresen hagyva a Windows véletlen nevet ad (DESKTOP-XXXXXXX). Legfeljebb 15 karakter: betű, szám, kötőjel; nem lehet csak szám."/>
+
+            <TextBlock Text="Energiaséma és alvás" Style="{StaticResource Section}"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+              <TextBlock Text="Gyors kitöltés:" VerticalAlignment="Center"/>
+              <Button x:Name="PresetDesktop" Content="Asztali gép" Margin="8,0,0,0" Padding="10,2"
+                      ToolTip="Végső teljesítmény, a kijelző és az alvás soha nem kapcsol ki hálózatról."/>
+              <Button x:Name="PresetLaptop" Content="Laptop" Margin="8,0,0,0" Padding="10,2"
+                      ToolTip="Kiegyensúlyozott séma, hálózatról és akkuról is elalszik egy idő után."/>
+            </StackPanel>
+            <Grid HorizontalAlignment="Left">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="130"/>
+                <ColumnDefinition Width="130"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="Energiaséma:" VerticalAlignment="Center"/>
+              <ComboBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" x:Name="PowerPlan" Margin="0,2,0,6">
+                <ComboBoxItem Tag="UltimatePerformance" Content="Végső teljesítmény (Ultimate Performance)"/>
+                <ComboBoxItem Tag="HighPerformance" Content="Nagy teljesítmény (High Performance)"/>
+                <ComboBoxItem Tag="Balanced" Content="Kiegyensúlyozott (Balanced)"/>
+                <ComboBoxItem Tag="" Content="(nem változtat)"/>
+              </ComboBox>
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="Hálózatról" FontWeight="Bold"/>
+              <TextBlock Grid.Row="1" Grid.Column="2" Text="Akkumulátorról" FontWeight="Bold"/>
+              <TextBlock Grid.Row="2" Grid.Column="0" Text="Kijelző kikapcsolása (perc):" VerticalAlignment="Center"/>
+              <TextBox Grid.Row="2" Grid.Column="1" x:Name="MonitorAC" Width="80" HorizontalAlignment="Left" Margin="0,3"/>
+              <TextBox Grid.Row="2" Grid.Column="2" x:Name="MonitorDC" Width="80" HorizontalAlignment="Left" Margin="0,3"/>
+              <TextBlock Grid.Row="3" Grid.Column="0" Text="Alvó állapot (perc):" VerticalAlignment="Center"/>
+              <TextBox Grid.Row="3" Grid.Column="1" x:Name="SleepAC" Width="80" HorizontalAlignment="Left" Margin="0,3"/>
+              <TextBox Grid.Row="3" Grid.Column="2" x:Name="SleepDC" Width="80" HorizontalAlignment="Left" Margin="0,3"/>
+            </Grid>
+            <TextBlock Style="{StaticResource Hint}"
+              Text="0 = soha. Pontosan ezt állítja be, a gép típusától függetlenül; asztali gépen az akkus értékeknek nincs hatása."/>
+
+            <TextBlock Text="Windows Update" Style="{StaticResource Section}"/>
+            <CheckBox x:Name="WuEnabled" Content="Frissítések telepítése (a setup végén, majd a háttérben minden indításkor, amíg van frissítés)"/>
+            <CheckBox x:Name="WuAtStart" Content="Egy frissítési kör már a setup elején, a programok előtt (friss gépen akár 30-40 perc)" Margin="0,6,0,0"/>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+              <TextBlock Text="Legfeljebb ennyi frissítési kör (újraindítással):" VerticalAlignment="Center"/>
+              <TextBox x:Name="WuMaxPasses" Width="50" Margin="8,0,0,0"/>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ===================== Hálózat ===================== -->
+      <TabItem Header="Hálózat">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="12">
+            <TextBlock Text="Otthoni Wi-Fi" Style="{StaticResource Section}" Margin="0,0,0,6"/>
+            <TextBlock TextWrapping="Wrap"
+              Text="A telepítés közben automatikusan csatlakozik, így a programok letöltése Wi-Fin is megy. Üres hálózatnév = nem állítja be (a telepítő megkérdezi)."/>
+            <Grid HorizontalAlignment="Left" Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="Hálózat neve (SSID):" VerticalAlignment="Center"/>
+              <TextBox Grid.Row="0" Grid.Column="1" x:Name="WifiSsid" Width="260" HorizontalAlignment="Left" Margin="0,3"/>
+              <TextBlock Grid.Row="1" Grid.Column="0" Text="Jelszó:" VerticalAlignment="Center"/>
+              <PasswordBox Grid.Row="1" Grid.Column="1" x:Name="WifiPassword" Width="260" HorizontalAlignment="Left" Margin="0,3"/>
+              <TextBlock Grid.Row="2" Grid.Column="0" Text="Biztonság:" VerticalAlignment="Center"/>
+              <ComboBox Grid.Row="2" Grid.Column="1" x:Name="WifiAuth" Width="260" HorizontalAlignment="Left" Margin="0,3">
+                <ComboBoxItem Tag="WPA2PSK" Content="WPA2-Personal (a legtöbb otthoni router)"/>
+                <ComboBoxItem Tag="WPA3SAE" Content="WPA3-Personal"/>
+                <ComboBoxItem Tag="open" Content="Nyílt (jelszó nélkül)"/>
+              </ComboBox>
+              <CheckBox Grid.Row="3" Grid.Column="1" x:Name="WifiHidden" Content="Rejtett hálózat (nem sugározza a nevét)" Margin="0,4,0,0"/>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+              <Button x:Name="WifiRead" Content="A mostani Wi-Fi adatainak átvétele" Padding="10,3"
+                      ToolTip="Ennek a gépnek a jelenleg csatlakoztatott Wi-Fi hálózatát és jelszavát tölti be (rendszergazdaként futtatva)."/>
+              <TextBlock x:Name="WifiStatus" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="#555" TextWrapping="Wrap" MaxWidth="460"/>
+            </StackPanel>
+
+            <TextBlock Text="Tailscale" Style="{StaticResource Section}"/>
+            <TextBlock TextWrapping="Wrap"
+              Text="A Tailscale telepítése után automatikusan csatlakozik a tailnetedhez ezzel az auth key-jel. Kulcs: Tailscale admin konzol → Settings → Keys → Generate auth key. Üres = nem csatlakoztatja (kézzel jelentkezel be)."/>
+            <Grid HorizontalAlignment="Left" Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="Auth key:" VerticalAlignment="Center"/>
+              <PasswordBox Grid.Row="0" Grid.Column="1" x:Name="TsAuthKey" Width="380" HorizontalAlignment="Left" Margin="0,3"/>
+              <CheckBox Grid.Row="1" Grid.Column="1" x:Name="TsUnattended" Margin="0,4,0,4"
+                        Content="Bejelentkezés nélkül is kapcsolódjon (unattended mód)"/>
+              <TextBlock Grid.Row="2" Grid.Column="0" Text="További kapcsolók:" VerticalAlignment="Center"/>
+              <TextBox Grid.Row="2" Grid.Column="1" x:Name="TsExtraArgs" Width="380" HorizontalAlignment="Left" Margin="0,3"
+                       ToolTip="További 'tailscale up' kapcsolók szóközzel elválasztva, pl. --accept-routes"/>
+            </Grid>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0"
+              Text="A Wi-Fi jelszó és a Tailscale kulcs titkosítatlanul kerül a pendrive-ra (máshogy a telepítő nem tudná használni) – kezeld a pendrive-ot bizalmasan. A setup a kulcsot használat után törli a gépről. A repóba egyik sem kerül."/>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ===================== Git és GitHub ===================== -->
+      <TabItem Header="Git és GitHub">
+        <DockPanel Margin="12">
+          <StackPanel DockPanel.Dock="Top">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="Git név (user.name):" VerticalAlignment="Center"/>
+              <TextBox Grid.Row="0" Grid.Column="1" x:Name="GitName" Width="300" HorizontalAlignment="Left" Margin="0,2,0,2"/>
+              <TextBlock Grid.Row="1" Grid.Column="0" Text="Git e-mail (user.email):" VerticalAlignment="Center"/>
+              <TextBox Grid.Row="1" Grid.Column="1" x:Name="GitEmail" Width="300" HorizontalAlignment="Left" Margin="0,2,0,2"/>
+              <TextBlock Grid.Row="2" Grid.Column="0" Text="GitHub felhasználónév:" VerticalAlignment="Center"/>
+              <TextBox Grid.Row="2" Grid.Column="1" x:Name="GitHubUser" Width="200" HorizontalAlignment="Left" Margin="0,2,0,2"/>
+              <TextBlock Grid.Row="3" Grid.Column="0" Text="Klónozás módja:" VerticalAlignment="Center"/>
+              <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,4,0,4">
+                <RadioButton x:Name="GitSsh" GroupName="GitMethod" Content="SSH (a .ssh kulcsaiddal, privát repókhoz is)" Margin="0,0,16,0"/>
+                <RadioButton x:Name="GitHttps" GroupName="GitMethod" Content="HTTPS (csak publikus repók)"/>
+              </StackPanel>
+              <TextBlock Grid.Row="4" Grid.Column="0" Text="Célmappa:" VerticalAlignment="Center"/>
+              <TextBox Grid.Row="4" Grid.Column="1" x:Name="GitCloneDir" Width="300" HorizontalAlignment="Left" Margin="0,2,0,2"/>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,4">
+              <Button x:Name="FetchRepos" Content="Repóim lekérése a GitHubról" Padding="10,3"/>
+              <TextBlock x:Name="RepoStatus" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="#555" TextWrapping="Wrap" MaxWidth="460"/>
+            </StackPanel>
+            <TextBlock TextWrapping="Wrap" Foreground="#888" Margin="0,0,0,4"
+              Text="A kipipált repókat a programok és a .ssh bemásolása után klónozza a célmappába (célmappa\repónév). A már meglévő mappát kihagyja. A git név és e-mail üresen hagyva nem változik."/>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+            <TextBox x:Name="RepoManual" Width="380" ToolTip="tulajdonos/repo, csak a repó neve (a fenti felhasználóé), vagy teljes git URL – Enter vagy Hozzáadás"/>
+            <Button x:Name="RepoAdd" Content="Hozzáadás" Margin="8,0,0,0" Padding="10,0"/>
+            <Button x:Name="RepoRemove" Content="Kijelölt törlése" Margin="8,0,0,0" Padding="10,0"/>
+          </StackPanel>
+          <ListBox x:Name="RepoList"/>
+        </DockPanel>
+      </TabItem>
+
+      <!-- ===================== Saját scriptek ===================== -->
+      <TabItem Header="Saját scriptek">
+        <Grid Margin="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock TextWrapping="Wrap" Margin="0,0,0,6"
+              Text="A custom mappa .ps1 scriptjei. Pipáld ki, melyik fusson, és a jobb oldali gombokkal állítsd a sorrendet (felülről lefelé fut). Legutolsó lépésként futnak: minden más (programok, Office, beállítások, kézi telepítők) után, közvetlenül az újraindítás előtt."/>
+            <ListBox x:Name="CustomList" Height="340"/>
+            <TextBlock x:Name="CustomEmpty" Foreground="#888" Margin="0,6,0,0"
+              Text="(nincs .ps1 a custom mappában – tegyél bele egyet, és indítsd újra a konfigurátort)"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Margin="10,28,0,0">
+            <Button x:Name="CustomUp" Content="Fel" Width="80" Margin="0,0,0,6"/>
+            <Button x:Name="CustomDown" Content="Le" Width="80"/>
+          </StackPanel>
+        </Grid>
+      </TabItem>
+
+      <!-- ===================== Egyéb ===================== -->
+      <TabItem Header="Egyéb">
+        <StackPanel Margin="12">
+          <CheckBox x:Name="CanonPrinter" Content="Canon TS3351 nyomtató telepítése (a végén, kézi kattintással)" Margin="0,0,0,10"/>
+          <CheckBox x:Name="UnpinStore" Content="Microsoft Store levétele a tálcáról" Margin="0,0,0,6"/>
+          <CheckBox x:Name="UnpinEdge" Content="Microsoft Edge levétele a tálcáról" Margin="0,0,0,10"/>
+          <TextBlock Text="Háttérkép URL (üres = alapértelmezett):" Margin="0,4,0,2"/>
+          <TextBox x:Name="WallpaperUrl" Width="480" HorizontalAlignment="Left"/>
+          <TextBlock Text="SSH mappa (.ssh) – a friss gép felhasználói mappájába kerül (üres = nem másol):" Margin="0,16,0,2"/>
+          <StackPanel Orientation="Horizontal">
+            <TextBox x:Name="SshFolder" Width="480"/>
+            <Button x:Name="BrowseSsh" Content="Tallózás…" Width="90" Margin="8,0,0,0"/>
+          </StackPanel>
+          <TextBlock TextWrapping="Wrap" Foreground="#888" Margin="0,4,0,0"
+            Text="A kulcsok a pendrive-ra kerülnek; kezeld a pendrive-ot bizalmasan. A repóba semmi nem kerül belőle."/>
+        </StackPanel>
+      </TabItem>
+
+      <!-- ===================== Fiók és ISO ===================== -->
+      <TabItem Header="Fiók és ISO">
+        <StackPanel Margin="12">
+          <TextBlock Text="Felhasználónév (helyi rendszergazda):" Margin="0,4,0,2"/>
+          <TextBox x:Name="AccountName" Width="300" HorizontalAlignment="Left"/>
+          <TextBlock Text="Jelszó (üres = nincs jelszó, automatikus bejelentkezés):" Margin="0,12,0,2"/>
+          <PasswordBox x:Name="AccountPassword" Width="300" HorizontalAlignment="Left"/>
+          <CheckBox x:Name="RememberSecrets" Margin="0,12,0,0"
+                    Content="A jelszavak és kulcsok (fiók, Wi-Fi, Tailscale) megjegyzése ezen a gépen, titkosítva"/>
+          <TextBlock Style="{StaticResource Hint}"
+            Text="Titkosítás: Windows DPAPI – csak a te Windows-fiókod tudja visszafejteni, ezen a gépen. Kikapcsolva minden indításkor újra meg kell adni őket."/>
+          <TextBlock Text="Windows 11 ISO (csak a „Teljes pendrive”-hoz kell):" Margin="0,16,0,2"/>
+          <StackPanel Orientation="Horizontal">
+            <TextBox x:Name="WindowsIso" Width="520"/>
+            <Button x:Name="BrowseIso" Content="Tallózás…" Width="90" Margin="8,0,0,0"/>
+          </StackPanel>
+        </StackPanel>
+      </TabItem>
+
+      <!-- ===================== Pendrive ===================== -->
+      <TabItem Header="Pendrive">
+        <StackPanel Margin="12">
+          <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
+            Text="Két lehetőség van (az ablak alján): a „Teljes pendrive” LETÖRLI a pendrive-ot, és ráteszi a Windowst + a beállításokat (lassú). A „Csak beállítások frissítése” egy már kész Windows telepítő pendrive-on csak a beállításokat cseréli, a Windowshoz nem nyúl (gyors). Csak USB-meghajtók jelennek meg."/>
+          <StackPanel Orientation="Horizontal">
+            <ComboBox x:Name="UsbList" Width="480"/>
+            <Button x:Name="RefreshUsb" Content="Frissítés" Width="90" Margin="8,0,0,0"/>
+          </StackPanel>
+          <TextBlock x:Name="UsbInfo" TextWrapping="Wrap" Margin="0,10,0,0"/>
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+
+    <Grid Grid.Row="1" Margin="0,10,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Button x:Name="ResetBtn" Grid.Column="0" Content="Alapértékek" Height="32" Padding="10,0"
+              ToolTip="Visszaállítja az alapbeállításokat (az elmentett beállításaidat törli)."/>
+      <TextBlock x:Name="Status" Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" Foreground="#444"/>
+      <Button x:Name="BuildTest" Grid.Column="2" Content="Teszt Hyper-V-ben" Height="32" Padding="12,0" Margin="8,0,0,0"
+              ToolTip="Pendrive nélkül: ezekkel a beállításokkal teszt ISO-t készít, és a WinSetup-test VM-ben (üres lemezzel) végigfuttatja a telepítést."/>
+      <Button x:Name="BuildPers" Grid.Column="3" Content="Csak beállítások frissítése" Height="32" Padding="12,0" Margin="8,0,0,0"/>
+      <Button x:Name="BuildFull" Grid.Column="4" Content="Teljes pendrive (Windows + beállítások)" Height="32" Padding="12,0" Margin="8,0,0,0" FontWeight="Bold"/>
+    </Grid>
+  </Grid>
+</Window>

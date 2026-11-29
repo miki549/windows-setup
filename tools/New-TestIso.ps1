@@ -20,6 +20,11 @@
 .PARAMETER UnattendOnly
     Csak az autounattend.xml kerül az ISO-ra (a bootstrap ilyenkor a GitHubról töltene).
 
+.PARAMETER PayloadRoot
+    Kész személyre szabás mappája (benne autounattend.xml és windows-setup), ahogy a
+    konfigurátor a pendrive-ra tenné. A konfigurátor "Teszt Hyper-V-ben" gombja adja meg; ilyenkor
+    a repó helyett ez kerül az ISO-ra.
+
 .EXAMPLE
     .\tools\New-TestIso.ps1 -UnattendXml "$env:USERPROFILE\Downloads\autounattend.xml"
 #>
@@ -27,11 +32,13 @@
 param(
     [string]$UnattendXml,
     [string]$OutFile,
-    [switch]$UnattendOnly
+    [switch]$UnattendOnly,
+    [string]$PayloadRoot
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+if ($PayloadRoot) { $UnattendXml = Join-Path $PayloadRoot 'autounattend.xml' }
 if (-not $UnattendXml) { $UnattendXml = Join-Path $root 'autounattend.xml' }
 if (-not $OutFile) { $OutFile = Join-Path $root 'WinSetup-test.iso' }
 $OutFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutFile)
@@ -45,7 +52,11 @@ $stage = Join-Path ([IO.Path]::GetTempPath()) ('winsetup-iso-' + [guid]::NewGuid
 New-Item -ItemType Directory -Path $stage | Out-Null
 try {
     Copy-Item -Path $UnattendXml -Destination (Join-Path $stage 'autounattend.xml')
-    if (-not $UnattendOnly) {
+    if ($PayloadRoot) {
+        $ws = Join-Path $PayloadRoot 'windows-setup'
+        if (-not (Test-Path $ws)) { throw "Nincs windows-setup mappa itt: $PayloadRoot" }
+        Copy-Item -Path $ws -Destination $stage -Recurse
+    } elseif (-not $UnattendOnly) {
         $dst = Join-Path $stage 'windows-setup'
         New-Item -ItemType Directory -Path $dst | Out-Null
         foreach ($item in 'setup.ps1', 'bootstrap.ps1', 'start.bat', 'lib', 'config', 'custom', 'userfiles') {
@@ -95,6 +106,7 @@ public static class WinSetupIsoWriter {
     $kb = [math]::Round((Get-Item $OutFile).Length / 1KB)
     $mode = 'pendrive-os mod (helyi windows-setup mappaval)'
     if ($UnattendOnly) { $mode = 'csak autounattend.xml (a bootstrap GitHubrol toltene)' }
+    if ($PayloadRoot) { $mode = 'a konfigurator beallitasaival' }
     Write-Host "Kesz: $OutFile ($kb KB) - $mode" -ForegroundColor Green
 } finally {
     Remove-Item -Path $stage -Recurse -Force -ErrorAction SilentlyContinue

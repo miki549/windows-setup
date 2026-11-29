@@ -9,3 +9,6 @@ _local/
 
 # A konfigurátor ide másolja a felhasználói fájlokat (pl. .ssh kulcsok) – soha ne menjen repóba
 userfiles/
+
+# Tailscale auth key – csak a pendrive-ra kerülhet, a repóba soha
+config/tailscale-authkey.txt

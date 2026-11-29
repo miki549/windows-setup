@@ -22,13 +22,24 @@
         # --- Fejlesztés ---
         @{ Name = 'Visual Studio Code';    Id = 'Microsoft.VisualStudioCode';       Category = 'Fejlesztés';   Default = $true  }
         @{ Name = 'Git';                   Id = 'Git.Git';                          Category = 'Fejlesztés';   Default = $true  }
-        @{ Name = 'JetBrains Toolbox';     Id = 'JetBrains.Toolbox';                Category = 'Fejlesztés';   Default = $true  }
         @{ Name = 'WinSCP';                Id = 'WinSCP.WinSCP';                    Category = 'Fejlesztés';   Default = $true  }
         @{ Name = 'Oracle VirtualBox';     Id = 'Oracle.VirtualBox';                Category = 'Fejlesztés';   Default = $true  }
         @{ Name = 'Python 3.12';           Id = 'Python.Python.3.12';               Category = 'Fejlesztés';   Default = $false }
         @{ Name = 'Node.js (LTS)';         Id = 'OpenJS.NodeJS.LTS';                Category = 'Fejlesztés';   Default = $false }
         @{ Name = 'Windows Terminal';      Id = 'Microsoft.WindowsTerminal';        Category = 'Fejlesztés';   Default = $false }
         @{ Name = 'PowerToys';             Id = 'Microsoft.PowerToys';              Category = 'Fejlesztés';   Default = $false }
+        # --- JetBrains IDE-k (2025 óta egyetlen, egységes kiadás: az alapfunkciók ingyenesek,
+        #     a fizetős funkciókhoz előfizetés kell; a licencet az IDE-ben/Toolboxban aktiválod) ---
+        @{ Name = 'JetBrains Toolbox';     Id = 'JetBrains.Toolbox';                Category = 'JetBrains';    Default = $true  }
+        @{ Name = 'IntelliJ IDEA';         Id = 'JetBrains.IntelliJIDEA';           Category = 'JetBrains';    Default = $true  }
+        @{ Name = 'PyCharm';               Id = 'JetBrains.PyCharm';                Category = 'JetBrains';    Default = $true  }
+        @{ Name = 'WebStorm';              Id = 'JetBrains.WebStorm';               Category = 'JetBrains';    Default = $false }
+        @{ Name = 'DataGrip';              Id = 'JetBrains.DataGrip';               Category = 'JetBrains';    Default = $false }
+        @{ Name = 'CLion';                 Id = 'JetBrains.CLion';                  Category = 'JetBrains';    Default = $false }
+        @{ Name = 'Rider';                 Id = 'JetBrains.Rider';                  Category = 'JetBrains';    Default = $false }
+        @{ Name = 'GoLand';                Id = 'JetBrains.GoLand';                 Category = 'JetBrains';    Default = $false }
+        @{ Name = 'PhpStorm';              Id = 'JetBrains.PhpStorm';               Category = 'JetBrains';    Default = $false }
+        @{ Name = 'RustRover';             Id = 'JetBrains.RustRover';              Category = 'JetBrains';    Default = $false }
         # --- Média, kreatív ---
         @{ Name = 'GIMP';                  Id = 'GIMP.GIMP';                        Category = 'Média';        Default = $true  }
         @{ Name = 'HandBrake';             Id = 'HandBrake.HandBrake';              Category = 'Média';        Default = $true  }

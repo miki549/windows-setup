@@ -31,6 +31,19 @@ kulcsot nem menti sehova (csak Microsoft-fiókba tudná). Ez utólag már késő
 	};
 ```
 
+### A konfigurátor sablonja (`config\autounattend.template.xml`)
+
+A grafikus konfigurátor nem a generált XML-t, hanem ezt a sablont tölti ki. Ha újragenerálod
+az XML-t, a sablonba ezeket a helykitöltőket tedd vissza:
+
+| Helykitöltő | Hol | Mire cseréli |
+|---|---|---|
+| `{{ACCOUNT_NAME}}` | `<Name>` és `<Username>` | a fiók neve |
+| `{{ACCOUNT_PASSWORD}}` | a két jelszó `<Value>` | a jelszó |
+| `{{COMPUTER_NAME}}` | specialize, `Microsoft-Windows-Shell-Setup` → `<ComputerName>` | a gépnév, vagy `*` (véletlen) |
+| `{{WIFI_FILE}}` | a `Specialize.ps1` `<File>` elem elé | a Wi-Fi profil (`Wifi.xml`) `<File>` eleme, vagy semmi |
+| `{{WIFI_SPECIALIZE}}` | a `Specialize.ps1` `$scripts` tömbjének végén | a profilt `netsh wlan add profile`-lal betöltő, majd a fájlt törlő blokk, vagy semmi |
+
 ## Honnan veszi a setupot?
 
 A `bootstrap.ps1` két forrást keres, ebben a sorrendben:

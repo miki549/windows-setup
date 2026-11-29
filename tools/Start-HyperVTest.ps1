@@ -29,6 +29,10 @@
 
 .PARAMETER NoStart
     Csak előkészít (ISO, VM, visszaállítás), de nem indítja el.
+
+.PARAMETER PayloadRoot
+    A teszt ISO a repó helyett ebből a kész személyre szabásból készül (autounattend.xml +
+    windows-setup). A konfigurátor "Teszt Hyper-V-ben" gombja adja meg.
 #>
 [CmdletBinding()]
 param(
@@ -39,7 +43,8 @@ param(
     [long]$DiskBytes = 50GB,
     [switch]$Recreate,
     [switch]$SkipIso,
-    [switch]$NoStart
+    [switch]$NoStart,
+    [string]$PayloadRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -96,7 +101,9 @@ if ($vm -and $Recreate) {
 # --- Teszt ISO újraépítése (kikapcsolt VM mellett, így nincs zárolva) ----------
 if (-not $SkipIso) {
     Write-Step 'Teszt ISO ujraepitese...'
-    & (Join-Path $PSScriptRoot 'New-TestIso.ps1') -OutFile $testIso
+    $isoArgs = @{ OutFile = $testIso }
+    if ($PayloadRoot) { $isoArgs.PayloadRoot = $PayloadRoot }
+    & (Join-Path $PSScriptRoot 'New-TestIso.ps1') @isoArgs
 }
 if (-not (Test-Path $testIso)) { throw "Nincs meg a teszt ISO: $testIso" }
 

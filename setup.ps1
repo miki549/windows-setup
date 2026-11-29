@@ -58,6 +58,26 @@ if (-not $isAdmin) {
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 # A külső programok (pl. winget) UTF-8 kimenete így nem lesz kódolási szemét
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
+# Ha valaki belekattint a setup ablakába, a konzol "Kijelölés" módba vált, és a következő
+# kiírásnál MEGÁLLÍTJA a setupot (amíg Esc-et nem nyomnak). Ezért a gyors kijelölést (QuickEdit)
+# kikapcsoljuk; másolni továbbra is lehet az ablak menüjéből (Szerkesztés > Kijelölés).
+try {
+    if (-not ('WinSetup.ConsoleMode' -as [type])) {
+        Add-Type -Namespace 'WinSetup' -Name 'ConsoleMode' -MemberDefinition @'
+[DllImport("kernel32.dll", SetLastError = true)] public static extern IntPtr GetStdHandle(int nStdHandle);
+[DllImport("kernel32.dll", SetLastError = true)] public static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+[DllImport("kernel32.dll", SetLastError = true)] public static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+'@
+    }
+    $conIn = [WinSetup.ConsoleMode]::GetStdHandle(-10)   # STD_INPUT_HANDLE
+    $conMode = [uint32]0
+    if ([WinSetup.ConsoleMode]::GetConsoleMode($conIn, [ref]$conMode)) {
+        $newMode = [uint64]$conMode
+        if (($newMode -band 0x40) -ne 0) { $newMode -= 0x40 }   # ENABLE_QUICK_EDIT_MODE ki
+        $newMode = $newMode -bor 0x80                           # ENABLE_EXTENDED_FLAGS
+        [void][WinSetup.ConsoleMode]::SetConsoleMode($conIn, [uint32]$newMode)
+    }
+} catch { }
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $defaultConfig = -not $PSBoundParameters.ContainsKey('ConfigPath')
@@ -75,6 +95,8 @@ if (-not $UpdatesOnly -and ($RepoRoot.TrimEnd('\') -ne $installedRoot.TrimEnd('\
         $src = Join-Path $RepoRoot $item
         if (Test-Path $src) { Copy-Item -Path $src -Destination $installedRoot -Recurse -Force }
     }
+    # ISO-ról (teszt VM) másolva minden fájl írásvédett lenne: ezt leszedjük
+    & attrib.exe -R "$installedRoot\*" /S /D | Out-Null
     $RepoRoot = $installedRoot
     $ScriptPath = Join-Path $installedRoot 'setup.ps1'
     if ($defaultConfig) { $ConfigPath = Join-Path $RepoRoot 'config\setup.psd1' }
@@ -117,23 +139,29 @@ function Invoke-WindowsUpdatePass {
 # ============================================================
 if ($UpdatesOnly) {
     Write-SetupLog '=== Windows Update kor (utemezett feladat) ==='
-    $pass = [int](Get-SetupStateValue 'wu-passes') + 1
-    Set-SetupStateValue 'wu-passes' $pass
-    try {
-        if (-not (Wait-Internet -TimeoutSeconds 600)) { throw 'nincs internet' }
-        $count = Invoke-WindowsUpdatePass
-    } catch {
-        Write-SetupLog "Windows Update hiba: $($_.Exception.Message)" 'ERROR'
-        $count = 0
-    }
-    if ((Test-PendingReboot) -and $pass -lt $cfg.WindowsUpdate.MaxPasses) {
-        Write-SetupLog "Ujrainditas a frissitesek befejezesehez (kor: $pass/$($cfg.WindowsUpdate.MaxPasses))"
-        Restart-Computer -Force
-        exit
-    }
-    if ($count -eq 0 -or $pass -ge $cfg.WindowsUpdate.MaxPasses) {
-        Write-SetupLog 'Windows Update kesz, az utemezett feladat torolve.' 'OK'
-        Unregister-UpdateTask
+    # Ha egy kör után nem kell újraindítás, de volt frissítés, rögtön újra keres (pl. a Defender
+    # platform frissítése után jöhet még egy), így nem kell a következő indításig várni.
+    while ($true) {
+        $pass = [int](Get-SetupStateValue 'wu-passes') + 1
+        Set-SetupStateValue 'wu-passes' $pass
+        try {
+            if (-not (Wait-Internet -TimeoutSeconds 600)) { throw 'nincs internet' }
+            $count = Invoke-WindowsUpdatePass
+        } catch {
+            Write-SetupLog "Windows Update hiba: $($_.Exception.Message)" 'ERROR'
+            $count = 0
+        }
+        if ((Test-PendingReboot) -and $pass -lt $cfg.WindowsUpdate.MaxPasses) {
+            Write-SetupLog "Ujrainditas a frissitesek befejezesehez (kor: $pass/$($cfg.WindowsUpdate.MaxPasses))"
+            Restart-Computer -Force
+            exit
+        }
+        if ($count -eq 0 -or $pass -ge $cfg.WindowsUpdate.MaxPasses) {
+            Write-SetupLog 'Windows Update kesz, az utemezett feladat torolve.' 'OK'
+            Unregister-UpdateTask
+            break
+        }
+        Write-SetupLog 'Ujrainditas nem kell, ujabb kereses...'
     }
     exit
 }
@@ -196,6 +224,31 @@ if ($cfg.Debloat.Enabled) {
         Write-SetupLog "Win11Debloat kulon (talcara tett) ablakban fut, naplo: $(Join-Path $WorkDir 'Win11Debloat.log')"
         $p = Start-SetupProcess -FilePath 'powershell.exe' -ArgumentList $argList -WindowStyle Minimized -TimeoutMinutes 45
         if ($p.ExitCode -ne 0) { throw "Win11Debloat exit code: $($p.ExitCode)" }
+    }
+
+    # A Win11Debloat a OneDrive-ot wingettel távolítaná el, ami a felhasználónként telepített
+    # OneDrive-nál nem mindig sikerül. Ha a listában van és még fent van, a saját eltávolítójával.
+    $dbApps = @()
+    try { $dbApps = @((Get-Content -Path (Resolve-RepoPath $cfg.Debloat.Config) -Raw -Encoding UTF8 | ConvertFrom-Json).Apps) } catch { }
+    if ($dbApps -contains 'Microsoft.OneDrive') {
+        Invoke-SetupStep 'OneDrive eltavolitasa' {
+            $exe = @("$env:LOCALAPPDATA\Microsoft\OneDrive\OneDrive.exe", "$env:ProgramFiles\Microsoft OneDrive\OneDrive.exe") | Where-Object { Test-Path $_ }
+            if (-not $exe) { return 'SKIP: nincs fent' }
+            Get-Process -Name 'OneDrive' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            $setupExe = @(
+                @(Get-ChildItem -Path "$env:LOCALAPPDATA\Microsoft\OneDrive\*\OneDriveSetup.exe", "$env:ProgramFiles\Microsoft OneDrive\*\OneDriveSetup.exe" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+                "$env:SystemRoot\System32\OneDriveSetup.exe"
+                "$env:SystemRoot\SysWOW64\OneDriveSetup.exe"
+            ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+            if (-not $setupExe) { throw 'Nincs meg a OneDriveSetup.exe' }
+            $odArgs = @('/uninstall')
+            if (Test-Path "$env:ProgramFiles\Microsoft OneDrive\OneDrive.exe") { $odArgs += '/allusers' }
+            $p = Start-SetupProcess -FilePath $setupExe -ArgumentList $odArgs -TimeoutMinutes 10
+            Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'OneDrive' -ErrorAction SilentlyContinue
+            if (@("$env:LOCALAPPDATA\Microsoft\OneDrive\OneDrive.exe", "$env:ProgramFiles\Microsoft OneDrive\OneDrive.exe") | Where-Object { Test-Path $_ }) {
+                throw "A OneDrive eltavolitasa nem sikerult (exit $($p.ExitCode))."
+            }
+        }
     }
 }
 
@@ -311,21 +364,18 @@ if ($cfg.Office.Enabled) {
 }
 
 # --- Energiaséma, kijelző, alvás -------------------------------------------
+# Pontosan a configban megadottat alkalmazza (a konfigurátorban állítod, gépenként).
 if ($cfg.Power) {
     Invoke-SetupStep 'Energiasema' {
-        $battery = Test-HasBattery
-        if ($battery -and -not $cfg.Power.ApplyOnBattery) {
-            # Laptopon csak a hálózati (AC) időzítéseket állítjuk, a sémát és az akkus értékeket nem
-            & powercfg.exe /change monitor-timeout-ac $cfg.Power.MonitorTimeoutAC
-            & powercfg.exe /change standby-timeout-ac $cfg.Power.StandbyTimeoutAC
-            return 'SKIP: akkumulatoros gep - csak az AC idozitesek beallitva, a seme nem valtozott'
-        }
         if ($cfg.Power.Plan) { Set-SetupPowerPlan -Plan $cfg.Power.Plan }
-        & powercfg.exe /change monitor-timeout-ac $cfg.Power.MonitorTimeoutAC
-        & powercfg.exe /change standby-timeout-ac $cfg.Power.StandbyTimeoutAC
-        if ($battery) {
-            & powercfg.exe /change monitor-timeout-dc $cfg.Power.MonitorTimeoutAC
-            & powercfg.exe /change standby-timeout-dc $cfg.Power.StandbyTimeoutAC
+        $timeouts = [ordered]@{
+            'monitor-timeout-ac' = $cfg.Power.MonitorAC
+            'standby-timeout-ac' = $cfg.Power.SleepAC
+            'monitor-timeout-dc' = $cfg.Power.MonitorDC
+            'standby-timeout-dc' = $cfg.Power.SleepDC
+        }
+        foreach ($k in $timeouts.Keys) {
+            if ($null -ne $timeouts[$k]) { & powercfg.exe /change $k ([int]$timeouts[$k]) | Out-Null }
         }
     }
 }
@@ -341,11 +391,15 @@ if ($cfg.UserFiles -and $cfg.UserFiles.Enabled) {
                 Copy-Item -Path $it.FullName -Destination (Join-Path $env:USERPROFILE $it.Name) -Recurse -Force
                 Write-SetupLog "Felhasznaloi fajl bemasolva: $($it.Name)"
             }
-            # A .ssh jogosultsagainak szigoritasa: csak a felhasznalo ferjen hozza (OpenSSH megkoveteli)
+            # A .ssh jogosultságainak szigorítása (az OpenSSH megköveteli): csak a felhasználó, a SYSTEM
+            # és a rendszergazdák férjenek hozzá. A mappa kapja a jogokat, a fájlok tőle öröklik.
             $ssh = Join-Path $env:USERPROFILE '.ssh'
             if (Test-Path $ssh) {
-                & icacls.exe $ssh /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" /t | Out-Null
-                Write-SetupLog '.ssh jogosultsagai szigoritva (csak a felhasznalo).'
+                & attrib.exe -R "$ssh\*" /S /D | Out-Null   # pendrive / ISO: ne legyen írásvédett (known_hosts!)
+                $sid = ([Security.Principal.WindowsIdentity]::GetCurrent()).User.Value
+                & icacls.exe $ssh /inheritance:r /grant:r "*${sid}:(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+                & icacls.exe "$ssh\*" /reset /t /c /q | Out-Null
+                Write-SetupLog '.ssh jogosultsagai szigoritva (felhasznalo, SYSTEM, rendszergazdak).'
             }
             # A ProgramData-ba masolt (ideiglenes) peldany torlese, hogy ne maradjon ott kulcs
             Remove-Item -Path $ufDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -353,7 +407,101 @@ if ($cfg.UserFiles -and $cfg.UserFiles.Enabled) {
     }
 }
 
-# --- Saját scriptek (custom\*.ps1) ---------------------------------------
+# --- Git: felhasználó beállítása + repók klónozása --------------------------
+# A programok (Git) és a felhasználói fájlok (.ssh kulcsok) után fut.
+if ($cfg.Git -and ($cfg.Git.Name -or $cfg.Git.Email -or @($cfg.Git.Repos | Where-Object { $_ }).Count -gt 0)) {
+    Invoke-SetupStep 'Git: beallitas es repok klonozasa' {
+        $git = Get-GitExe
+        if (-not $git) { throw 'A Git nincs telepitve vagy nem talalhato (a programok kozott be kell pipalni).' }
+        if ($cfg.Git.Name) { & $git config --global user.name $cfg.Git.Name }
+        if ($cfg.Git.Email) { & $git config --global user.email $cfg.Git.Email }
+        $repos = @($cfg.Git.Repos | Where-Object { $_ })
+        if ($repos.Count -eq 0) { return }
+        $dir = Expand-SetupPath $cfg.Git.CloneDir
+        if (-not $dir) { $dir = Join-Path $env:USERPROFILE 'repositories' }
+        if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $failed = @(Invoke-GitClone -Git $git -Repos $repos -Directory $dir)
+        if ($failed.Count -gt 0) { throw "Nem sikerult klonozni: $($failed -join ', ')" }
+    }
+}
+
+# --- VS Code bővítmények ----------------------------------------------------
+$vsExtensions = @($cfg.VsCodeExtensions | Where-Object { $_ })
+if ($vsExtensions.Count -gt 0) {
+    Invoke-SetupStep 'VS Code bovitmenyek' {
+        $failed = @(Install-VsCodeExtensions -Extensions $vsExtensions)
+        if ($failed.Count -gt 0) { throw "Nem sikerult telepiteni: $($failed -join ', ')" }
+    }
+}
+
+# --- Tailscale: automatikus csatlakozás a tailnethez -------------------------
+# Az auth key külön fájlban van (config\tailscale-authkey.txt); sikeres használat után törli.
+if ($cfg.Tailscale -and $cfg.Tailscale.Enabled) {
+    Invoke-SetupStep 'Tailscale csatlakozas' {
+        $keyFile = Resolve-RepoPath 'config\tailscale-authkey.txt'
+        if (-not (Test-Path $keyFile)) { return 'SKIP: nincs auth key (config\tailscale-authkey.txt)' }
+        # Sikertelen próbánál a kulcs az újrafuttatáshoz megmarad: csak a rendszergazdák és a SYSTEM olvashatja
+        & icacls.exe $keyFile /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F' | Out-Null
+        $key = ([string](Get-Content -Path $keyFile -Raw)).Trim()
+        if (-not $key) { return 'SKIP: ures auth key' }
+        Connect-Tailscale -AuthKey $key -Unattended:([bool]$cfg.Tailscale.Unattended) -ExtraArgs ([string]$cfg.Tailscale.ExtraArgs)
+        Remove-Item -LiteralPath $keyFile -Force -ErrorAction SilentlyContinue   # ne maradjon a gepen
+    }
+}
+
+# --- Minden frissítése -------------------------------------------------------
+if ($cfg.UpgradeAll -and $script:Winget) {
+    Invoke-SetupStep 'winget upgrade --all' {
+        $upArgs = @('upgrade', '--all', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+        $p = Start-SetupProcess -FilePath $script:Winget -ArgumentList $upArgs -NoNewWindow -TimeoutMinutes 120
+        Write-SetupLog "winget upgrade --all: exit $($p.ExitCode)"
+    } -AlwaysRun
+}
+
+# --- Indítópult: mely programok induljanak a géppel --------------------------
+$startupItems = @($cfg.StartupApps | Where-Object { $_ -and $_.Name })
+if ($startupItems.Count -gt 0) {
+    Invoke-SetupStep 'Inditopult (automatikusan indulo programok)' {
+        foreach ($s in $startupItems) {
+            $loc = if ($s.Location) { [string]$s.Location } else { 'Run' }
+            $en = [bool]$s.Enabled
+            $isRun = $loc -in @('Run', 'HKCU', 'HKLM', 'HKLM32')
+            if ($en -and $s.Command -and $isRun) {
+                $runLoc = if ($loc -eq 'Run') { 'HKCU' } else { $loc }
+                $res = Add-StartupRunEntry -Name $s.Name -Command $s.Command -Location $runLoc
+                if ($res -eq 'created') { Write-SetupLog "Inditopult: '$($s.Name)' bejegyzes letrehozva" }
+            }
+            # A Run bejegyzéseknél mindhárom kulcsba írja a jóváhagyást: a friss gépen a program
+            # más helyre (felhasználói / gépszintű) is beírhatja magát, mint ezen a gépen.
+            $apprLoc = if ($isRun) { 'Run' } else { $loc }
+            Set-StartupApproval -Name $s.Name -Enabled $en -Location $apprLoc
+            Write-SetupLog ("Inditopult: '{0}' {1}" -f $s.Name, $(if ($en) { 'engedelyezve' } else { 'letiltva' }))
+        }
+    }
+}
+
+# ============================================================
+# Kézi telepítők – SZÁNDÉKOSAN a végén (csak a saját scriptek jönnek utánuk), mert ezeket végig kell kattintani.
+# Minden automatikus lépés előttük lefut; a setup megvárja, amíg végzel.
+# ============================================================
+foreach ($mi in $cfg.ManualInstallers) {
+    Invoke-SetupStep "Kezi telepito: $($mi.Name)" {
+        if ($mi.SkipIfPrinter -and (Get-Printer -Name $mi.SkipIfPrinter -ErrorAction SilentlyContinue)) {
+            return 'SKIP: mar telepitve'
+        }
+        $file = Join-Path $DownloadDir $mi.FileName
+        Invoke-SetupDownload -Url $mi.Url -OutFile $file | Out-Null
+        Write-Host ''
+        Write-SetupLog "KEZI LEPES: $($mi.Name). Kattints vegig a telepiton; a setup megvarja, utana befejezi a munkat." 'WARN'
+        $p = Start-SetupProcess -FilePath $file -TimeoutMinutes 180
+        Wait-ProcessByName -Name $mi.WaitFor -TimeoutMinutes 180
+        if ($mi.SkipIfPrinter -and -not (Get-Printer -Name $mi.SkipIfPrinter -ErrorAction SilentlyContinue)) {
+            throw ("A telepito lefutott (exit {0}), de '{1}' nyomtato nem jott letre." -f $p.ExitCode, $mi.SkipIfPrinter)
+        }
+    }
+}
+
+# --- Saját scriptek (custom\*.ps1) – SZÁNDÉKOSAN a legutolsó lépés, minden más után ---
 # Sorrend + kiválasztás: ha a configban van CustomScripts.Order, AZ dönti el, mely scriptek
 # futnak és milyen sorrendben (ezt a grafikus konfigurátor állítja). Ha nincs Order, minden
 # .ps1 fut, fájlnév szerinti sorrendben.
@@ -376,36 +524,6 @@ if ($cfg.CustomScripts.Enabled) {
                 $p = Start-SetupProcess -FilePath 'powershell.exe' -ArgumentList $argList -NoNewWindow -WorkingDirectory $customDir -TimeoutMinutes 60
                 if ($p.ExitCode -ne 0) { throw "exit code: $($p.ExitCode)" }
             }
-        }
-    }
-}
-
-# --- Minden frissítése -------------------------------------------------------
-if ($cfg.UpgradeAll -and $script:Winget) {
-    Invoke-SetupStep 'winget upgrade --all' {
-        $upArgs = @('upgrade', '--all', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
-        $p = Start-SetupProcess -FilePath $script:Winget -ArgumentList $upArgs -NoNewWindow -TimeoutMinutes 120
-        Write-SetupLog "winget upgrade --all: exit $($p.ExitCode)"
-    } -AlwaysRun
-}
-
-# ============================================================
-# Kézi telepítők – SZÁNDÉKOSAN a legutolsó lépés, mert ezeket végig kell kattintani.
-# Minden automatikus lépés előttük lefut; a setup megvárja, amíg végzel.
-# ============================================================
-foreach ($mi in $cfg.ManualInstallers) {
-    Invoke-SetupStep "Kezi telepito: $($mi.Name)" {
-        if ($mi.SkipIfPrinter -and (Get-Printer -Name $mi.SkipIfPrinter -ErrorAction SilentlyContinue)) {
-            return 'SKIP: mar telepitve'
-        }
-        $file = Join-Path $DownloadDir $mi.FileName
-        Invoke-SetupDownload -Url $mi.Url -OutFile $file | Out-Null
-        Write-Host ''
-        Write-SetupLog "KEZI LEPES: $($mi.Name). Kattints vegig a telepiton; a setup megvarja, utana befejezi a munkat." 'WARN'
-        $p = Start-SetupProcess -FilePath $file -TimeoutMinutes 180
-        Wait-ProcessByName -Name $mi.WaitFor -TimeoutMinutes 180
-        if ($mi.SkipIfPrinter -and -not (Get-Printer -Name $mi.SkipIfPrinter -ErrorAction SilentlyContinue)) {
-            throw ("A telepito lefutott (exit {0}), de '{1}' nyomtato nem jott letre." -f $p.ExitCode, $mi.SkipIfPrinter)
         }
     }
 }

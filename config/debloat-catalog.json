@@ -1,0 +1,2081 @@
+{
+  "Source": "Win11Debloat 2026.10.30 (Config/Features.json, Config/Apps.json) – magyar feliratokkal",
+  "Categories": [
+    {
+      "Id": "PrivacySuggestedContent",
+      "Name": "Adatvédelem és ajánlott tartalmak"
+    },
+    {
+      "Id": "AI",
+      "Name": "Mesterséges intelligencia (AI)"
+    },
+    {
+      "Id": "StartMenuSearch",
+      "Name": "Start menü és keresés"
+    },
+    {
+      "Id": "Taskbar",
+      "Name": "Tálca"
+    },
+    {
+      "Id": "FileExplorer",
+      "Name": "Fájlkezelő"
+    },
+    {
+      "Id": "Appearance",
+      "Name": "Megjelenés"
+    },
+    {
+      "Id": "System",
+      "Name": "Rendszer"
+    },
+    {
+      "Id": "MultiTasking",
+      "Name": "Ablakkezelés"
+    },
+    {
+      "Id": "Gaming",
+      "Name": "Játék"
+    },
+    {
+      "Id": "WindowsUpdate",
+      "Name": "Windows Update"
+    },
+    {
+      "Id": "OptionalWindowsFeatures",
+      "Name": "Opcionális Windows-szolgáltatások"
+    },
+    {
+      "Id": "Other",
+      "Name": "Egyéb"
+    }
+  ],
+  "Groups": [
+    {
+      "Id": "DesktopSpotlight",
+      "Category": "Appearance",
+      "Label": "Windows Spotlight az asztalon",
+      "Original": "Windows spotlight on the desktop",
+      "Values": [
+        {
+          "Label": "A „Tudj meg többet a képről” ikon látszik (alap)",
+          "Original": "Show 'Learn about this picture' shortcut (Default)",
+          "FeatureIds": [
+            "EnableDesktopSpotlight"
+          ]
+        },
+        {
+          "Label": "A „Tudj meg többet a képről” ikon elrejtése",
+          "Original": "Hide 'Learn about this picture' shortcut",
+          "FeatureIds": [
+            "HideDesktopSpotlightIcon"
+          ]
+        },
+        {
+          "Label": "Spotlight asztali háttér kikapcsolása",
+          "Original": "Disable Windows spotlight desktop background",
+          "FeatureIds": [
+            "DisableDesktopSpotlight"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "SearchIcon",
+      "Category": "Taskbar",
+      "Label": "Keresés a tálcán",
+      "Original": "Taskbar search style",
+      "Values": [
+        {
+          "Label": "Keresőmező (alap)",
+          "Original": "Show search box (Default)",
+          "FeatureIds": [
+            "ShowSearchBoxTb"
+          ]
+        },
+        {
+          "Label": "Ikon és felirat",
+          "Original": "Show search icon and label",
+          "FeatureIds": [
+            "ShowSearchLabelTb"
+          ]
+        },
+        {
+          "Label": "Csak ikon",
+          "Original": "Show search icon only",
+          "FeatureIds": [
+            "ShowSearchIconTb"
+          ]
+        },
+        {
+          "Label": "Elrejtés",
+          "Original": "Hide",
+          "FeatureIds": [
+            "HideSearchTb"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "MultiMon",
+      "Category": "Taskbar",
+      "Label": "Több monitornál az appok ikonjai",
+      "Original": "Show taskbar apps on",
+      "Values": [
+        {
+          "Label": "Minden tálcán (alap)",
+          "Original": "All taskbars (Default)",
+          "FeatureIds": [
+            "MMTaskbarModeAll"
+          ]
+        },
+        {
+          "Label": "A fő tálcán és ahol az ablak nyitva van",
+          "Original": "Main taskbar and taskbar where window is open",
+          "FeatureIds": [
+            "MMTaskbarModeMainActive"
+          ]
+        },
+        {
+          "Label": "Csak ott, ahol az ablak nyitva van",
+          "Original": "Taskbar where window is open",
+          "FeatureIds": [
+            "MMTaskbarModeActive"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "CombineButtons",
+      "Category": "Taskbar",
+      "Label": "Tálcagombok csoportosítása (fő kijelző)",
+      "Original": "Combine taskbar buttons on the main display",
+      "Values": [
+        {
+          "Label": "Mindig, felirat nélkül (alap)",
+          "Original": "Always (Default)",
+          "FeatureIds": [
+            "CombineTaskbarAlways"
+          ]
+        },
+        {
+          "Label": "Ha megtelik a tálca",
+          "Original": "When taskbar is full",
+          "FeatureIds": [
+            "CombineTaskbarWhenFull"
+          ]
+        },
+        {
+          "Label": "Soha, feliratokkal",
+          "Original": "Never",
+          "FeatureIds": [
+            "CombineTaskbarNever"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "CombineMMButtons",
+      "Category": "Taskbar",
+      "Label": "Tálcagombok csoportosítása (további kijelzők)",
+      "Original": "Combine taskbar buttons on secondary displays",
+      "Values": [
+        {
+          "Label": "Mindig, felirat nélkül (alap)",
+          "Original": "Always (Default)",
+          "FeatureIds": [
+            "CombineMMTaskbarAlways"
+          ]
+        },
+        {
+          "Label": "Ha megtelik a tálca",
+          "Original": "When taskbar is full",
+          "FeatureIds": [
+            "CombineMMTaskbarWhenFull"
+          ]
+        },
+        {
+          "Label": "Soha, feliratokkal",
+          "Original": "Never",
+          "FeatureIds": [
+            "CombineMMTaskbarNever"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "ClearStart",
+      "Category": "StartMenuSearch",
+      "Label": "Rögzített appok eltávolítása a Start menüből",
+      "Original": "Remove pinned apps from the start menu",
+      "Values": [
+        {
+          "Label": "Csak a telepítő felhasználónál",
+          "Original": "Remove for the selected user",
+          "FeatureIds": [
+            "ClearStart"
+          ]
+        },
+        {
+          "Label": "Minden felhasználónál",
+          "Original": "Remove for all users",
+          "FeatureIds": [
+            "ClearStartAllUsers"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "ExplorerLocation",
+      "Category": "FileExplorer",
+      "Label": "A Fájlkezelő ezzel nyílik meg",
+      "Original": "Open File Explorer to",
+      "Values": [
+        {
+          "Label": "Kezdőlap (alap)",
+          "Original": "Home (Default)",
+          "FeatureIds": [
+            "ExplorerToHome"
+          ]
+        },
+        {
+          "Label": "Ez a gép",
+          "Original": "This PC",
+          "FeatureIds": [
+            "ExplorerToThisPC"
+          ]
+        },
+        {
+          "Label": "Letöltések",
+          "Original": "Downloads",
+          "FeatureIds": [
+            "ExplorerToDownloads"
+          ]
+        },
+        {
+          "Label": "OneDrive",
+          "Original": "OneDrive",
+          "FeatureIds": [
+            "ExplorerToOneDrive"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "DriveLetterPosition",
+      "Category": "FileExplorer",
+      "Label": "Meghajtóbetűjel helye",
+      "Original": "Drive letter position",
+      "Values": [
+        {
+          "Label": "A név után (alap)",
+          "Original": "Show drive letters after drive label (Default)",
+          "FeatureIds": [
+            "ShowDriveLettersLast"
+          ]
+        },
+        {
+          "Label": "A név előtt",
+          "Original": "Show drive letters before drive label",
+          "FeatureIds": [
+            "ShowDriveLettersFirst"
+          ]
+        },
+        {
+          "Label": "Csak hálózati meghajtóknál a név előtt",
+          "Original": "Show network drive letters before drive label",
+          "FeatureIds": [
+            "ShowNetworkDriveLettersFirst"
+          ]
+        },
+        {
+          "Label": "Betűjelek elrejtése",
+          "Original": "Hide all drive letters",
+          "FeatureIds": [
+            "HideDriveLetters"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "ShowTabsInAltTab",
+      "Category": "MultiTasking",
+      "Label": "Appok lapjai illesztéskor és Alt+Tab-nál",
+      "Original": "Show tabs from apps when snapping or pressing Alt+Tab",
+      "Values": [
+        {
+          "Label": "Ne mutasson lapokat",
+          "Original": "Don't show tabs",
+          "FeatureIds": [
+            "HideTabsInAltTab"
+          ]
+        },
+        {
+          "Label": "3 legutóbbi lap (alap)",
+          "Original": "Show 3 most recent tabs (Default)",
+          "FeatureIds": [
+            "Show3TabsInAltTab"
+          ]
+        },
+        {
+          "Label": "5 legutóbbi lap",
+          "Original": "Show 5 most recent tabs",
+          "FeatureIds": [
+            "Show5TabsInAltTab"
+          ]
+        },
+        {
+          "Label": "20 legutóbbi lap",
+          "Original": "Show 20 most recent tabs",
+          "FeatureIds": [
+            "Show20TabsInAltTab"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "StartAllAppsView",
+      "Category": "StartMenuSearch",
+      "Label": "Start menü: „Minden alkalmazás” nézet (25H2-től)",
+      "Original": "Start menu 'All Apps' view",
+      "Values": [
+        {
+          "Label": "Elrejtés",
+          "Original": "Hide",
+          "FeatureIds": [
+            "DisableStartAllApps"
+          ]
+        },
+        {
+          "Label": "Kategóriák (alap)",
+          "Original": "Category (Default)",
+          "FeatureIds": [
+            "StartAllAppsCategory"
+          ]
+        },
+        {
+          "Label": "Rács",
+          "Original": "Grid",
+          "FeatureIds": [
+            "StartAllAppsGrid"
+          ]
+        },
+        {
+          "Label": "Lista",
+          "Original": "List",
+          "FeatureIds": [
+            "StartAllAppsList"
+          ]
+        }
+      ]
+    }
+  ],
+  "Features": [
+    {
+      "Id": "DisableTelemetry",
+      "Category": "PrivacySuggestedContent",
+      "Label": "Telemetria, követés és célzott hirdetések kikapcsolása",
+      "Help": "Kevesebb diagnosztikai és használati adat megy a Microsoftnak (tevékenységelőzmények, appindítás-követés, hirdetésazonosító). Windows Insider programban a frissítések elakadhatnak.",
+      "Original": "This setting disables telemetry, diagnostic data collection, activity history, app-launch tracking, targeted ads and more. It limits the data that is sent to Microsoft about your device and usage. If you are a Windows Insider, updates may be blocked until optional diagnostic data collection is turned back on."
+    },
+    {
+      "Id": "DisableSuggestions",
+      "Category": "PrivacySuggestedContent",
+      "Label": "Tippek, trükkök és ajánlott tartalmak kikapcsolása",
+      "Help": "Eltünteti a Windows-szerte felbukkanó javaslatokat, emlékeztetőket és reklámokat, és nem telepít magától javasolt appokat.",
+      "Original": "This setting removes many annoying distractions from Windows. This includes things like notifications, reminders and sync provider ads. It also prevents automated installation of suggested apps."
+    },
+    {
+      "Id": "DisableNotifications",
+      "Category": "System",
+      "Label": "Minden Windows- és alkalmazásértesítés kikapcsolása",
+      "Help": "MINDEN értesítést kikapcsol, a Discord, WhatsApp, Teams, Slack értesítéseit is. Általában nem ajánlott.",
+      "Original": "Disables native Windows system and app notifications, this includes notifications from apps like Discord, WhatsApp, Teams, and Slack."
+    },
+    {
+      "Id": "DisableLocationServices",
+      "Category": "PrivacySuggestedContent",
+      "Label": "Helymeghatározás kikapcsolása",
+      "Help": "Kikapcsolja a Windows helyszolgáltatását, és az appok sem kérhetik le a helyed. Házirenddel zárolja a beállítást.",
+      "Original": "This will turn off Windows Location Services and deny apps access to your location. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableFindMyDevice",
+      "Category": "PrivacySuggestedContent",
+      "Label": "Eszközkereső (Find My Device) kikapcsolása",
+      "Help": "Nem küldi rendszeresen a gép helyzetét a Microsoftnak; elveszett laptopot így nem lehet megkeresni.",
+      "Original": "This will turn off the 'Find My Device' feature, which periodically sends your device's location to Microsoft. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableLockscreenTips",
+      "Category": "PrivacySuggestedContent",
+      "Label": "Tippek kikapcsolása a zárolási képernyőn",
+      "Help": "Kikapcsolja a zárolási képernyő Spotlight-képeit, tippjeit és érdekességeit.",
+      "Original": "This will turn off the lockscreen spotlight option and disable the tips, tricks and fun facts that appear on the lock screen."
+    },
+    {
+      "Id": "DisableEdgeAds",
+      "Category": "PrivacySuggestedContent",
+      "Label": "Edge: reklámok, javaslatok és hírfolyam kikapcsolása",
+      "Help": "Házirenddel kikapcsolja az Edge reklámjait, javaslatait és az MSN hírfolyamot.",
+      "Original": "This will turn off various distractions from Microsoft Edge such as ads, suggestions and the MSN news feed. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableCopilot",
+      "Category": "AI",
+      "Label": "Microsoft Copilot kikapcsolása és eltávolítása",
+      "Help": "Letiltja és eltávolítja a Windows beépített AI asszisztensét.",
+      "Original": "This will disable and uninstall Microsoft Copilot, Windows' built-in AI assistant."
+    },
+    {
+      "Id": "DisableRecall",
+      "Category": "AI",
+      "Label": "Windows Recall kikapcsolása",
+      "Help": "Letiltja a Recallt, ami rendszeresen pillanatképeket készít a képernyőről, hogy később visszakereshesd.",
+      "Original": "This will disable Windows Recall, an AI-powered feature that provides quick access to recently used files, apps and activities. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableClickToDo",
+      "Category": "AI",
+      "Label": "Click To Do (AI szöveg- és képelemzés) kikapcsolása",
+      "Help": "Letiltja a képernyő tartalmát elemző AI funkciókat.",
+      "Original": "This will disable Click To Do, which provides AI-powered text and image analysis features in Windows. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableAISvcAutoStart",
+      "Category": "AI",
+      "Label": "Az AI szolgáltatás ne induljon a Windowszal",
+      "Help": "A WSAIFabricSvc szolgáltatást kézi indításra állítja.",
+      "Original": "This will set the WSAIFabricSvc service to manual startup, preventing the service from starting automatically with Windows."
+    },
+    {
+      "Id": "DisableDVR",
+      "Category": "Gaming",
+      "Label": "Xbox játék- és képernyőfelvétel kikapcsolása",
+      "Help": "Letiltja a Game Bar háttérfelvételét; játék közben kevesebb erőforrást használ.",
+      "Original": "This will disable the Xbox game/screen recording features included with the Game Bar app. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableGameBarIntegration",
+      "Category": "Gaming",
+      "Label": "Game Bar integráció kikapcsolása",
+      "Help": "Nincs több ms-gamebar felugró ablak játék indításakor vagy kontroller csatlakoztatásakor.",
+      "Original": "This will disable the Game Bar integration with games and controllers. This stops annoying ms-gamebar popups when launching games or connecting a controller."
+    },
+    {
+      "Id": "DisableStartRecommended",
+      "Category": "StartMenuSearch",
+      "Label": "Start menü: az „Ajánlott” rész elrejtése",
+      "Help": "Eltűnik a legutóbb telepített appokat, megnyitott fájlokat és ajánlásokat mutató rész.",
+      "Original": "This will hide the recommended section in the start menu, which shows recently added apps, recently opened files and app recommendations. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableStartPhoneLink",
+      "Category": "StartMenuSearch",
+      "Label": "Start menü: a Telefonkapcsolat (Phone Link) panel eltávolítása",
+      "Help": "Ha telefont kapcsoltál a géphez, nem jelenik meg mellette a Start menüben.",
+      "Original": "This will remove the Phone Link integration in the start menu when you have a mobile device linked to your PC."
+    },
+    {
+      "Id": "DisableBing",
+      "Category": "StartMenuSearch",
+      "Label": "Bing webes keresés és Copilot kikapcsolása a keresőben",
+      "Help": "A Windows keresés csak a gépen keres, nem hoz Bing-találatokat.",
+      "Original": "This will turn off Bing web search results and Copilot integration in the Windows search experience. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableStoreSearchSuggestions",
+      "Category": "StartMenuSearch",
+      "Label": "Microsoft Store appjavaslatok kikapcsolása a keresőben",
+      "Help": "A keresés nem ajánl appokat a Store-ból.",
+      "Original": "This will disable the Microsoft Store app suggestions in Windows search."
+    },
+    {
+      "Id": "DisableSettings365Ads",
+      "Category": "PrivacySuggestedContent",
+      "Label": "Microsoft 365 / Copilot reklámok elrejtése a Gépházban",
+      "Help": "Eltünteti a Gépház kezdőlapján megjelenő Microsoft 365 hirdetéseket.",
+      "Original": "This will turn off the Microsoft 365 Copilot ads that appear in the Settings Home page."
+    },
+    {
+      "Id": "DisableSettingsHome",
+      "Category": "Other",
+      "Label": "A Gépház „Kezdőlap” oldalának elrejtése",
+      "Help": "A Gépház (Beállítások) kezdőlap nélkül, a Rendszer oldallal nyílik meg.",
+      "Original": "Removes the 'Home' page from the Settings app."
+    },
+    {
+      "Id": "DisableEdgeAI",
+      "Category": "AI",
+      "Label": "Edge: AI funkciók kikapcsolása",
+      "Help": "Kikapcsolja az Edge AI oldalsávját és Copilot funkcióit.",
+      "Original": "This will turn off AI features in Microsoft Edge, such as the AI-powered sidebar and Copilot features. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableChromeAI",
+      "Category": "AI",
+      "Label": "Chrome: AI funkciók kikapcsolása",
+      "Help": "Kikapcsolja a Chrome Gemini, AI keresés, írássegéd stb. funkcióit, és törli a helyi AI modelleket.",
+      "Original": "Disables Google Chrome's built-in AI tools and integrations, including Gemini, AI search & suggestions, writing assistance, autofill and more. It also removes local AI models. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisablePaintAI",
+      "Category": "AI",
+      "Label": "Paint: AI funkciók kikapcsolása",
+      "Help": "Kikapcsolja a Paint AI képgeneráló és -szerkesztő eszközeit.",
+      "Original": "This will turn off AI features in Paint, such as the AI-powered image generation and editing tools. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "DisableNotepadAI",
+      "Category": "AI",
+      "Label": "Jegyzettömb: AI funkciók kikapcsolása",
+      "Help": "Kikapcsolja a Jegyzettömb AI írássegédjét.",
+      "Original": "This will turn off AI features in Notepad, such as the AI-powered writing suggestions. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "EnableDarkMode",
+      "Category": "Appearance",
+      "Label": "Sötét téma a rendszerhez és az appokhoz",
+      "Help": "A Windows és az appok sötét módban jelennek meg.",
+      "Original": "This will set the app and system theme to dark mode."
+    },
+    {
+      "Id": "RevertContextMenu",
+      "Category": "System",
+      "Label": "Klasszikus (Windows 10-es) jobb kattintásos menü",
+      "Help": "Jobb kattintásra rögtön a teljes, régi menü jön, nem kell a „További lehetőségek” pontra kattintani.",
+      "Original": "This will restore the classic Windows 10 style context menu, which is normally hidden behind the 'Show more options' entry in the new Windows 11 context menu."
+    },
+    {
+      "Id": "DisableMouseAcceleration",
+      "Category": "System",
+      "Label": "Egérgyorsítás kikapcsolása („Mutató pontosságának javítása”)",
+      "Help": "Az egér mozgása egyenletes, kiszámítható lesz – játékhoz és precíz munkához jobb.",
+      "Original": "This will disable mouse acceleration which is enabled by default in Windows. This makes mouse movement more consistent and predictable."
+    },
+    {
+      "Id": "DisableStickyKeys",
+      "Category": "System",
+      "Label": "Beragadó billentyűk gyorsbillentyűjének tiltása (5x Shift)",
+      "Help": "Nem ugrik fel a Beragadó billentyűk ablak, ha ötször egymás után megnyomod a Shiftet.",
+      "Original": "This will prevent the Sticky Keys dialog from appearing when you press the Shift key 5 times in a row."
+    },
+    {
+      "Id": "DisableWindowSnapping",
+      "Category": "MultiTasking",
+      "Label": "Ablakok illesztésének (snap) kikapcsolása",
+      "Help": "Az ablakok nem tapadnak a képernyő széleihez és sarkaihoz. Általában nem ajánlott.",
+      "Original": "This will turn off the ability to snap windows to the sides or corners of the screen."
+    },
+    {
+      "Id": "DisableSnapAssist",
+      "Category": "MultiTasking",
+      "Label": "Illesztéskor ne ajánljon más ablakokat",
+      "Help": "Ablak illesztésekor nem ajánlja fel a többi ablakot a maradék helyre.",
+      "Original": "This will turn off app suggestions when you snap windows to the sides or corners of the screen."
+    },
+    {
+      "Id": "DisableSnapLayouts",
+      "Category": "MultiTasking",
+      "Label": "Illesztési elrendezések (Snap Layouts) elrejtése",
+      "Help": "Nem jelenik meg az elrendezésválasztó a teljes méret gomb fölött és a képernyő tetején.",
+      "Original": "This will turn off the snap layout flyout that appears when you hover over the maximize button or drag windows to the top of the screen."
+    },
+    {
+      "Id": "TaskbarAlignLeft",
+      "Category": "Taskbar",
+      "Label": "Tálca ikonjai balra",
+      "Help": "A tálca gombjai a régi Windowsokhoz hasonlóan balra kerülnek (alapból középen vannak).",
+      "Original": "By default, Windows 11 has the taskbar buttons centered. Enabling this setting will move the taskbar buttons to the left, similar to previous versions of Windows."
+    },
+    {
+      "Id": "HideTaskview",
+      "Category": "Taskbar",
+      "Label": "Feladatnézet gomb elrejtése a tálcáról",
+      "Help": "Eltűnik a Feladatnézet gomb (a Win+Tab továbbra is működik).",
+      "Original": "This will disable the 'Task view' button on the taskbar, which allows you to see all your open windows and virtual desktops."
+    },
+    {
+      "Id": "DisableWidgets",
+      "Category": "Taskbar",
+      "Label": "Widgetek kikapcsolása (tálca és zárolási képernyő)",
+      "Help": "Eltűnik a widget gomb (időjárás) a tálcáról és a widgetek a zárolási képernyőről.",
+      "Original": "This will disable the widgets features in Windows, including the widgets button on the taskbar and the widgets that can appear on the lock screen."
+    },
+    {
+      "Id": "DisableStorageSense",
+      "Category": "System",
+      "Label": "Tárolóérzékelő kikapcsolása",
+      "Help": "A Windows nem törli magától az ideiglenes fájlokat, a Lomtár és a Letöltések tartalmát.",
+      "Original": "This will disable Storage Sense, which automatically frees up disk space by deleting temporary files, emptying the recycle bin and cleaning up files in the Downloads folder."
+    },
+    {
+      "Id": "DisableFastStartup",
+      "Category": "System",
+      "Label": "Gyors rendszerindítás kikapcsolása",
+      "Help": "Leállításkor a gép tényleg leáll (nem hibernál félig). Megelőz egyes driver- és dual boot hibákat; a bekapcsolás kicsit lassabb lehet.",
+      "Original": "Fast Start-up helps your PC start faster after shutdown by saving a system image to disk. Disabling Fast Start-up can help with certain issues, but may result in slightly longer boot times."
+    },
+    {
+      "Id": "DisableBitlockerAutoEncryption",
+      "Category": "System",
+      "Label": "BitLocker automatikus titkosítás kikapcsolása",
+      "Help": "A Windows nem titkosítja magától a meghajtót. Kézzel később bekapcsolható; a már titkosított meghajtók titkosítva maradnak.",
+      "Original": "For devices that support it, Windows 11 automatically enables BitLocker device encryption. Disabling this will turn off automatic encryption of the device, but you can still manually enable BitLocker encryption if desired. Drives that are already encrypted with BitLocker will remain encrypted when this setting is applied."
+    },
+    {
+      "Id": "DisableModernStandbyNetworking",
+      "Category": "System",
+      "Label": "Alvás közben ne legyen hálózat (modern készenlét)",
+      "Help": "Alvó állapotban megszűnik a hálózati kapcsolat – laptopon akkut spórol.",
+      "Original": "By default, devices that support Modern Standby maintain network connectivity while in sleep mode. Disabling network connectivity during Modern Standby can help save battery life."
+    },
+    {
+      "Id": "EnableEndTask",
+      "Category": "Taskbar",
+      "Label": "„Feladat befejezése” a tálca jobb kattintásos menüjében",
+      "Help": "A tálcáról, jobb kattintással azonnal bezárható egy lefagyott app.",
+      "Original": "When enabled, adds an 'End Task' option to the right-click context menu for apps in the taskbar, allowing you to quickly force close apps."
+    },
+    {
+      "Id": "EnableLastActiveClick",
+      "Category": "Taskbar",
+      "Label": "Tálca: kattintásra az utoljára aktív ablak jöjjön elő",
+      "Help": "Az app tálcaikonjára kattintva az utoljára használt ablaka jön elő, nem csak az előnézet.",
+      "Original": "When enabled, clicking on an app in the taskbar will switch to the last active window of that app, instead of only showing the thumbnail preview."
+    },
+    {
+      "Id": "ShowKnownFileExt",
+      "Category": "FileExplorer",
+      "Label": "Fájlkiterjesztések megjelenítése",
+      "Help": "Látszanak az ismert fájltípusok kiterjesztései (.exe, .pdf…) – átláthatóbb és biztonságosabb.",
+      "Original": "This will show file extensions for known file types. By default, Windows hides file extensions for known file types which can lead to confusion and security risks."
+    },
+    {
+      "Id": "ShowHiddenFolders",
+      "Category": "FileExplorer",
+      "Label": "Rejtett fájlok, mappák és meghajtók megjelenítése",
+      "Help": "A Fájlkezelő a rejtett elemeket is mutatja.",
+      "Original": "By default, Windows hides certain files, folders and drives to prevent accidental modification or deletion. Turn this on to show all files in File Explorer."
+    },
+    {
+      "Id": "HideDupliDrive",
+      "Category": "FileExplorer",
+      "Label": "Pendrive-ok dupla bejegyzésének elrejtése",
+      "Help": "A cserélhető meghajtók csak az „Ez a gép” alatt jelennek meg, nem külön is a bal oldali sávban.",
+      "Original": "By default, Windows shows removable drives both under 'This PC' and in the navigation pane with its own entry. Enable this setting to only show removable drives under 'This PC'."
+    },
+    {
+      "Id": "HideHome",
+      "Category": "FileExplorer",
+      "Label": "Fájlkezelő: a „Kezdőlap” elrejtése a bal oldali sávból",
+      "Help": "Figyelem: a Gyorselérés hivatkozásai ilyenkor csak újraindítás után frissülhetnek.",
+      "Original": "Hides the 'Home' section from the File Explorer navigation pane. Warning: This may prevent Quick access links from updating until you restart your PC or Windows Explorer."
+    },
+    {
+      "Id": "HideGallery",
+      "Category": "FileExplorer",
+      "Label": "Fájlkezelő: a „Katalógus” elrejtése a bal oldali sávból",
+      "Help": "Eltűnik a Fájlkezelő bal oldaláról a Katalógus (Gallery).",
+      "Original": "Hides the 'Gallery' section from the File Explorer navigation pane."
+    },
+    {
+      "Id": "DisableTransparency",
+      "Category": "Appearance",
+      "Label": "Átlátszósági effektusok kikapcsolása",
+      "Help": "Gyengébb gépen gyorsíthat.",
+      "Original": "This will disable transparency effects on Windows and interfaces. Which can help improve performance on older hardware."
+    },
+    {
+      "Id": "DisableAnimations",
+      "Category": "Appearance",
+      "Label": "Animációk és vizuális effektusok kikapcsolása",
+      "Help": "Pörgősebbnek érződik a felület, főleg régebbi gépen.",
+      "Original": "This will disable animations and some visual effects in Windows, which can make the interface feel snappier, especially on older hardware."
+    },
+    {
+      "Id": "DisableUpdateASAP",
+      "Category": "WindowsUpdate",
+      "Label": "Ne elsőként kapja meg az új (nem biztonsági) frissítéseket",
+      "Help": "Az újdonságok később érkeznek; a biztonsági frissítések nem késnek.",
+      "Original": "This will prevent your PC from being among the first to receive new non-security updates. Your PC will still receive these updates eventually."
+    },
+    {
+      "Id": "PreventUpdateAutoReboot",
+      "Category": "WindowsUpdate",
+      "Label": "Frissítés után ne induljon újra magától, ha be vagy jelentkezve",
+      "Help": "Nem indítja újra a gépet frissítés miatt, amíg valaki be van jelentkezve.",
+      "Original": "This will prevent your PC from automatically restarting after updates while any user is signed in."
+    },
+    {
+      "Id": "DisableDriverUpdates",
+      "Category": "WindowsUpdate",
+      "Label": "Driverfrissítések tiltása a Windows Update-ben",
+      "Help": "A rendszeres frissítésekkel nem jönnek driverek; új eszközhöz továbbra is telepít drivert.",
+      "Original": "Prevents Windows from automatically downloading and installing driver updates via regular Windows quality updates. Windows can still automatically install drivers for new devices. Drivers included in security, critical, or feature updates may still be installed."
+    },
+    {
+      "Id": "DisableDeliveryOptimization",
+      "Category": "WindowsUpdate",
+      "Label": "Frissítések megosztásának tiltása más gépekkel",
+      "Help": "A gép nem tölt fel és nem tölt le frissítéseket más gépektől (Kézbesítésoptimalizálás).",
+      "Original": "This will prevent your PC from sharing downloaded updates with other PCs on the local network or on the internet. This also prevents your PC from downloading updates from other PCs."
+    },
+    {
+      "Id": "DisableDeviceAutoAppDownload",
+      "Category": "WindowsUpdate",
+      "Label": "Eszközök kísérőappjainak automatikus telepítése tiltva",
+      "Help": "Pl. LG/Alienware monitor csatlakoztatásakor nem telepít magától kísérőappot. Az eszköz ugyanúgy működik.",
+      "Original": "Stops Windows from silently installing device companion apps via Windows Update when you connect certain devices, like monitors from LG and Alienware. These devices will still work as expected, this only stops Windows Update from automatically installing additional apps without consent."
+    },
+    {
+      "Id": "HideOnedrive",
+      "Category": "FileExplorer",
+      "Label": "Fájlkezelő: a OneDrive elrejtése a bal oldali sávból",
+      "Help": "Eltűnik a Fájlkezelő bal oldaláról a OneDrive.",
+      "Original": "Hides the 'OneDrive' section from the File Explorer navigation pane."
+    },
+    {
+      "Id": "AddFoldersToThisPC",
+      "Category": "FileExplorer",
+      "Label": "Gyakori mappák vissza az „Ez a gép” oldalra",
+      "Help": "Asztal, Dokumentumok, Letöltések, Zene, Képek, Videók újra megjelennek az „Ez a gép” alatt.",
+      "Original": "This setting will add common folders like Desktop, Documents, Downloads, Music, Pictures and Videos back to the 'This PC' page in File Explorer."
+    },
+    {
+      "Id": "DisableBraveBloat",
+      "Category": "Other",
+      "Label": "Brave böngésző: felesleges funkciók kikapcsolása",
+      "Help": "Kikapcsolja a Brave AI, kriptotárca, hírek, jutalmak, Talk és VPN funkcióit.",
+      "Original": "This will disable Brave's built-in AI features, Crypto wallet, News, Rewards, Talk and VPN. This feature uses policies, which will lock down certain settings."
+    },
+    {
+      "Id": "EnableWindowsSandbox",
+      "Category": "OptionalWindowsFeatures",
+      "Label": "Windows Sandbox bekapcsolása",
+      "Help": "Elszigetelt, eldobható asztal ismeretlen programok biztonságos kipróbálásához (Pro kiadás kell).",
+      "Original": "Windows Sandbox is a lightweight desktop environment for safely running applications in isolation. Software installed inside the Windows Sandbox environment remains 'sandboxed' and runs separately from the host machine. Only supported on Windows 11 Pro, Workstation, and Enterprise editions."
+    },
+    {
+      "Id": "EnableWindowsSubsystemForLinux",
+      "Category": "OptionalWindowsFeatures",
+      "Label": "Windows Subsystem for Linux (WSL) bekapcsolása",
+      "Help": "Linux környezet közvetlenül Windowson, virtuális gép nélkül.",
+      "Original": "Windows Subsystem for Linux allows you to run a Linux environment directly on Windows without the need for a virtual machine."
+    }
+  ],
+  "AppGroups": [
+    {
+      "Id": "safe",
+      "Name": "Eltávolítható appok – biztonságos"
+    },
+    {
+      "Id": "optional",
+      "Name": "Opcionális – csak ha nem használod"
+    },
+    {
+      "Id": "unsafe",
+      "Name": "Nem ajánlott eltávolítani – rendszerösszetevők"
+    }
+  ],
+  "Apps": [
+    {
+      "Ids": [
+        "Microsoft.3DBuilder"
+      ],
+      "Name": "3D Builder",
+      "Description": "Basic 3D modeling software (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Microsoft3DViewer"
+      ],
+      "Name": "3D Viewer",
+      "Description": "Viewer for 3D models (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "ACGMediaPlayer"
+      ],
+      "Name": "ACG Player",
+      "Description": "Play local audio and video with subtitles and DLNA streaming",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "ActiproSoftwareLLC"
+      ],
+      "Name": "Actipro apps (Code Writer)",
+      "Description": "Actipro apps, including the Code Writer text and code editor",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "AdobeSystemsIncorporated.AdobePhotoshopExpress"
+      ],
+      "Name": "Adobe Express Photos",
+      "Description": "Edit photos, remove objects and backgrounds, and annotate screenshots",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Amazon.com.Amazon"
+      ],
+      "Name": "Amazon",
+      "Description": "Amazon shopping app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Asphalt8Airborne"
+      ],
+      "Name": "Asphalt 8: Airborne",
+      "Description": "Arcade racing with cars, motorcycles, and multiplayer races",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "AutodeskSketchBook"
+      ],
+      "Name": "Autodesk SketchBook",
+      "Description": "Legacy Autodesk drawing and sketching app (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "king.com.BubbleWitch3Saga"
+      ],
+      "Name": "Bubble Witch 3 Saga",
+      "Description": "Bubble-shooting puzzle game with magical challenges",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "CaesarsSlotsFreeCasino"
+      ],
+      "Name": "Caesars Casino - Casino Slots Game",
+      "Description": "Casino slot machine game",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "king.com.CandyCrushSaga"
+      ],
+      "Name": "Candy Crush Saga",
+      "Description": "Match-three candy puzzle game",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "king.com.CandyCrushSodaSaga"
+      ],
+      "Name": "Candy Crush Soda Saga",
+      "Description": "Match-three candy puzzles with soda-themed levels and game modes",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.WindowsAlarms"
+      ],
+      "Name": "Clock",
+      "Description": "App for alarms, timers, stopwatch, and focus sessions",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "COOKINGFEVER"
+      ],
+      "Name": "Cooking Fever",
+      "Description": "Cooking and restaurant time-management game",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Windows.AIHub"
+      ],
+      "Name": "Copilot+ AI Hub",
+      "Description": "Explore AI features and apps for Copilot+ PCs",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.549981C3F5F10"
+      ],
+      "Name": "Cortana",
+      "Description": "Microsoft Cortana voice assistant (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "CyberLinkMediaSuiteEssentials"
+      ],
+      "Name": "CyberLink Media Suite",
+      "Description": "Multimedia software suite (often preinstalled by OEMs)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Windows.DevHome"
+      ],
+      "Name": "Dev Home",
+      "Description": "Developer dashboard and tool configuration utility (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "DisneyMagicKingdoms"
+      ],
+      "Name": "Disney Magic Kingdoms",
+      "Description": "Disney theme park building game",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Disney.37853FC22B2CE"
+      ],
+      "Name": "Disney+",
+      "Description": "Disney+ streaming service app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "DrawboardPDF"
+      ],
+      "Name": "Drawboard PDF",
+      "Description": "View, edit, and annotate PDF documents with a pen, touch, or mouse",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Duolingo-LearnLanguagesforFree"
+      ],
+      "Name": "Duolingo",
+      "Description": "Language learning app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "FACEBOOK.FACEBOOK"
+      ],
+      "Name": "Facebook",
+      "Description": "Facebook social media app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "MicrosoftCorporationII.MicrosoftFamily"
+      ],
+      "Name": "Family",
+      "Description": "App for managing family screen time, content filters, and activity reports",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "FarmVille2CountryEscape"
+      ],
+      "Name": "FarmVille 2: Country Escape",
+      "Description": "Farming simulation game",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.WindowsFeedbackHub"
+      ],
+      "Name": "Feedback Hub",
+      "Description": "App for providing feedback to Microsoft on Windows",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Flipboard"
+      ],
+      "Name": "Flipboard",
+      "Description": "News and social network aggregator styled as a magazine",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "HiddenCity"
+      ],
+      "Name": "Hidden City: Hidden Object Adventure",
+      "Description": "Hidden object puzzle adventure game",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "HULULLC.HULUPLUS"
+      ],
+      "Name": "Hulu",
+      "Description": "Hulu streaming service app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "iHeartRadio"
+      ],
+      "Name": "iHeart: Radio, Music, Podcasts",
+      "Description": "Stream live radio, music, and podcasts",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Facebook.Instagram"
+      ],
+      "Name": "Instagram",
+      "Description": "Instagram social media app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.MicrosoftJournal"
+      ],
+      "Name": "Journal",
+      "Description": "Take handwritten notes and draw sketches with a digital pen",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "LinkedInforWindows"
+      ],
+      "Name": "LinkedIn",
+      "Description": "LinkedIn professional networking app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.windowscommunicationsapps"
+      ],
+      "Name": "Mail and Calendar",
+      "Description": "Mail and Calendar app suite (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.WindowsMaps"
+      ],
+      "Name": "Maps",
+      "Description": "Maps and navigation app (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "MarchofEmpires"
+      ],
+      "Name": "March of Empires",
+      "Description": "Strategy game",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.MicrosoftOfficeHub"
+      ],
+      "Name": "Microsoft 365 Copilot",
+      "Description": "AI chat, content creation, file search, and access to Microsoft 365 apps",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Clipchamp.Clipchamp"
+      ],
+      "Name": "Microsoft Clipchamp",
+      "Description": "Create and edit videos with trimming, captions, and audio",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "XP9CXNGPPJ97XX"
+      ],
+      "Name": "Microsoft Copilot",
+      "Description": "AI assistant for answering questions, drafting text, and generating images",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "MSTeams"
+      ],
+      "Name": "Microsoft Teams (New)",
+      "Description": "Chat, calls, and meetings for work, school, and personal accounts",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "MicrosoftTeams"
+      ],
+      "Name": "Microsoft Teams (Old)",
+      "Description": "Legacy Teams client for personal chats and calls",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Todos"
+      ],
+      "Name": "Microsoft To Do",
+      "Description": "To-do list and task management app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.BingTranslator"
+      ],
+      "Name": "Microsoft Translator",
+      "Description": "Translation app from Microsoft (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.MixedReality.Portal"
+      ],
+      "Name": "Mixed Reality Portal",
+      "Description": "Portal for Windows Mixed Reality headsets (deprecated)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.OneConnect"
+      ],
+      "Name": "Mobile Plans",
+      "Description": "Choose a mobile data plan for a compatible PC with a supported SIM",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.BingFinance"
+      ],
+      "Name": "Money",
+      "Description": "Finance news and tracking app from Microsoft",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.ZuneVideo"
+      ],
+      "Name": "Movies & TV",
+      "Description": "App for playing purchased video content (new rentals and purchases have been discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.BingFoodAndDrink"
+      ],
+      "Name": "MSN Food & Drink",
+      "Description": "Recipes and food news (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.BingHealthAndFitness"
+      ],
+      "Name": "MSN Health & Fitness",
+      "Description": "Health and fitness tracking/news (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.BingSports"
+      ],
+      "Name": "MSN Sports",
+      "Description": "Sports news and scores (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.BingTravel"
+      ],
+      "Name": "MSN Travel",
+      "Description": "Travel planning and news (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "4DF9E0F8.Netflix"
+      ],
+      "Name": "Netflix",
+      "Description": "Netflix streaming service app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.NetworkSpeedTest"
+      ],
+      "Name": "Network Speed Test",
+      "Description": "Measure download and upload speeds and network latency",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.BingNews"
+      ],
+      "Name": "News",
+      "Description": "Personalized news feeds and breaking-news alerts",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "NYTCrossword"
+      ],
+      "Name": "NYT Crossword",
+      "Description": "New York Times crossword puzzle app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "OneCalendar"
+      ],
+      "Name": "One Calendar",
+      "Description": "View and manage calendars from multiple accounts in one place",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Office.OneNote"
+      ],
+      "Name": "OneNote for Windows 10",
+      "Description": "Digital note-taking app (Universal Windows Platform version; discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Messaging"
+      ],
+      "Name": "Operator messages",
+      "Description": "Receive data-plan and billing SMS on cellular-capable PCs; cannot send messages",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "PandoraMediaInc"
+      ],
+      "Name": "Pandora",
+      "Description": "Pandora music streaming app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.PCManager",
+        "Microsoft.MicrosoftPCManager"
+      ],
+      "Name": "PC Manager",
+      "Description": "Microsoft PC Manager system cleanup and optimization tool (often preinstalled)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.People"
+      ],
+      "Name": "People",
+      "Description": "Stores and organizes contacts for Mail and Calendar (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "PhototasticCollage"
+      ],
+      "Name": "Phototastic Collage",
+      "Description": "Photo collage creation app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "PicsArt-PhotoStudio"
+      ],
+      "Name": "Picsart - Photo Studio",
+      "Description": "Photo editing and creative app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "PolarrPhotoEditorAcademicEdition"
+      ],
+      "Name": "Polarr Pro Photo Editor",
+      "Description": "Edit photos with filters, color adjustments, and selective masks",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.PowerAutomateDesktop"
+      ],
+      "Name": "Power Automate",
+      "Description": "Automate repetitive PC tasks with desktop workflows",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.MicrosoftPowerBIForWindows"
+      ],
+      "Name": "Power BI",
+      "Description": "Business analytics service client (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "AmazonVideo.PrimeVideo"
+      ],
+      "Name": "Prime Video",
+      "Description": "Amazon Prime Video streaming service app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Print3D"
+      ],
+      "Name": "Print 3D",
+      "Description": "Prepare 3D models for printing (deprecated)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "MicrosoftCorporationII.QuickAssist"
+      ],
+      "Name": "Quick Assist",
+      "Description": "Screen sharing and remote control for PC troubleshooting",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "flaregamesGmbH.RoyalRevolt"
+      ],
+      "Name": "Royal Revolt! / Royal Revolt 2",
+      "Description": "Lead troops and cast spells to conquer castles in action strategy battles",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Sidia.LiveWallpaper"
+      ],
+      "Name": "Samsung Live Wallpaper",
+      "Description": "Static and animated wallpapers for Samsung Galaxy Books",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.SkypeApp"
+      ],
+      "Name": "Skype",
+      "Description": "Skype communication app, Universal Windows Platform version (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "SlingTV"
+      ],
+      "Name": "Sling TV",
+      "Description": "Live TV streaming service app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.MicrosoftSolitaireCollection"
+      ],
+      "Name": "Solitaire & Casual Games",
+      "Description": "Collection of solitaire card games",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.WindowsSoundRecorder"
+      ],
+      "Name": "Sound Recorder",
+      "Description": "Record and play audio from a microphone",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "SpotifyAB.SpotifyMusic"
+      ],
+      "Name": "Spotify",
+      "Description": "Stream music and podcasts and manage playlists",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.MicrosoftStickyNotes"
+      ],
+      "Name": "Sticky Notes",
+      "Description": "Create desktop notes and sync them across devices",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Office.Sway"
+      ],
+      "Name": "Sway",
+      "Description": "Create and share interactive presentations, reports, and stories",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "BytedancePte.Ltd.TikTok"
+      ],
+      "Name": "TikTok",
+      "Description": "TikTok short-form video app",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Getstarted"
+      ],
+      "Name": "Tips",
+      "Description": "Tips and guides for using Windows features (deprecated)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "TuneInRadio"
+      ],
+      "Name": "TuneIn Radio",
+      "Description": "Stream live radio, sports, news, and podcasts",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.BingWeather"
+      ],
+      "Name": "Weather",
+      "Description": "Weather forecast app from Microsoft",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "WinZipUniversal"
+      ],
+      "Name": "WinZip Universal",
+      "Description": "File compression and extraction utility (Universal Windows Platform version)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "Microsoft.XboxApp"
+      ],
+      "Name": "Xbox Console Companion",
+      "Description": "Old Xbox Console Companion App (discontinued)",
+      "Recommendation": "safe"
+    },
+    {
+      "Ids": [
+        "AcerIncorporated.AcerCareCenterS"
+      ],
+      "Name": "Acer Care Center",
+      "Description": "Acer device information, diagnostics, and maintenance tools",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AcerIncorporated.AcerRegistration"
+      ],
+      "Name": "Acer Product Registration",
+      "Description": "Acer product registration app",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "B9ECED6F.Glidex"
+      ],
+      "Name": "ASUS GlideX",
+      "Description": "ASUS app for screen sharing and file transfer between devices",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "B9ECED6F.ScreenPadMaster"
+      ],
+      "Name": "ASUS ScreenXpert",
+      "Description": "ASUS window management and ScreenPad controls on supported models",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.WindowsCalculator"
+      ],
+      "Name": "Calculator",
+      "Description": "Basic, scientific, and graphing calculations, plus unit conversions",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.WindowsCamera"
+      ],
+      "Name": "Camera",
+      "Description": "Take photos and record videos with a built-in or connected camera",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "DellInc.DellDigitalDelivery"
+      ],
+      "Name": "Dell Digital Delivery",
+      "Description": "Dell OEM software for delivering pre-purchased software (discontinued)",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "DellInc.DellMobileConnect"
+      ],
+      "Name": "Dell Mobile Connect",
+      "Description": "Connect Android phones and iPhones to a Dell PC (discontinued)",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "DellInc.DellSupportAssistforPCs"
+      ],
+      "Name": "Dell SupportAssist",
+      "Description": "Dell OEM support, diagnostic, and update tool",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.XboxGamingOverlay"
+      ],
+      "Name": "Game Bar",
+      "Description": "This app provides an in-game overlay and integration with Xbox services. This app is required for certain games. Warning: Uninstalling this app may reduce game performance on PCs with certain modern processors.",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.myHP"
+      ],
+      "Name": "HP",
+      "Description": "HP device settings, support, and printer features on supported devices",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPAIExperienceCenter"
+      ],
+      "Name": "HP AI Experience Center",
+      "Description": "HP app preinstalled on select HP AI PCs",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPConnectedMusic"
+      ],
+      "Name": "HP Connected Music",
+      "Description": "Legacy HP app for local music, iTunes libraries, and streaming services",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPConnectedPhotopoweredbySnapfish"
+      ],
+      "Name": "HP Connected Photo",
+      "Description": "Legacy HP app for photo syncing, Snapfish sharing, and print orders",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPDesktopSupportUtilities"
+      ],
+      "Name": "HP Desktop Support Utilities",
+      "Description": "Displays the HP PC model, serial number, and BIOS information",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPEasyClean"
+      ],
+      "Name": "HP Easy Clean",
+      "Description": "Temporarily disables input devices for cleaning",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPFileViewer"
+      ],
+      "Name": "HP File Viewer",
+      "Description": "HP file viewer; supported formats are unverified",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPJumpStarts"
+      ],
+      "Name": "HP JumpStarts",
+      "Description": "HP PC setup, product registration, and app recommendations",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.OMENCommandCenter"
+      ],
+      "Name": "HP OMEN Gaming Hub",
+      "Description": "HP gaming hub for performance monitoring and device settings",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPPCHardwareDiagnosticsWindows"
+      ],
+      "Name": "HP PC Hardware Diagnostics Windows",
+      "Description": "Tests PC hardware, such as memory and storage, to help diagnose faults",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPPrivacySettings"
+      ],
+      "Name": "HP PC Privacy Settings",
+      "Description": "Manage privacy and data-sharing preferences for HP apps",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPPowerManager"
+      ],
+      "Name": "HP Power Manager",
+      "Description": "Monitor battery health and manage charging settings on supported HP laptops",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPQuickDrop"
+      ],
+      "Name": "HP QuickDrop",
+      "Description": "HP OEM software for quick file transfer between devices (discontinued)",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPQuickTouch"
+      ],
+      "Name": "HP QuickTouch",
+      "Description": "HP QuickTouch component; exact functionality is unverified",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPRegistration"
+      ],
+      "Name": "HP Registration",
+      "Description": "HP OEM software for product registration",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPPrinterControl"
+      ],
+      "Name": "HP Smart",
+      "Description": "Print, scan, and manage supported HP printers",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPSupportAssistant"
+      ],
+      "Name": "HP Support Assistant",
+      "Description": "HP OEM software for support, updates, and troubleshooting",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPSureShieldAI"
+      ],
+      "Name": "HP Sure Shield AI",
+      "Description": "HP utility; exact functionality is unverified",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPSystemInformation"
+      ],
+      "Name": "HP System Information",
+      "Description": "Displays the HP PC model, serial number, and BIOS information",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPWelcome"
+      ],
+      "Name": "HP Welcome",
+      "Description": "HP welcome and support app",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "AD2F1837.HPWorkWell"
+      ],
+      "Name": "HP WorkWell",
+      "Description": "Break reminders, stretching exercises, and tips for healthier PC use (discontinued)",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "E0469640.SmartAppearance"
+      ],
+      "Name": "Lenovo Smart Appearance",
+      "Description": "Lenovo camera effects and video call enhancements",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "E046963F.LenovoCompanion"
+      ],
+      "Name": "Lenovo Vantage",
+      "Description": "Lenovo OEM hub app for device settings, updates, and support",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "LenovoCompanyLimited.LenovoVantageService"
+      ],
+      "Name": "Lenovo Vantage Service",
+      "Description": "Background service component for Lenovo Vantage",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "LGElectronics.LGMonitorApp"
+      ],
+      "Name": "LG Monitor App Installer",
+      "Description": "Installs compatible LG monitor utilities. Windows Update may reinstall it when an LG monitor is connected",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.ZuneMusic"
+      ],
+      "Name": "Media Player",
+      "Description": "Play local audio and video files and organize your music library",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.M365Companions"
+      ],
+      "Name": "Microsoft 365 Companions",
+      "Description": "Taskbar companions for Microsoft 365 calendars, people, and files (retiring)",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.BingSearch"
+      ],
+      "Name": "Microsoft Bing",
+      "Description": "This app integrates Web Search from Microsoft Bing into Windows Search",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.Whiteboard"
+      ],
+      "Name": "Microsoft Whiteboard",
+      "Description": "Digital collaborative whiteboard app",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "MicrosoftWindows.CrossDevice"
+      ],
+      "Name": "Mobile devices",
+      "Description": "Mobile device integration with File Explorer and camera features",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "9426MICRO-STARINTERNATION.MSICenter"
+      ],
+      "Name": "MSI Center",
+      "Description": "MSI device settings and performance monitoring",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "9426MICRO-STARINTERNATION.BusinessCenter"
+      ],
+      "Name": "MSI Center Pro",
+      "Description": "MSI device settings, diagnostics, and performance optimization",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "B9ECED6F.ASUSPCAssistant"
+      ],
+      "Name": "MyASUS",
+      "Description": "ASUS device settings, diagnostics, and support, including battery and fan controls on supported models",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.WindowsNotepad"
+      ],
+      "Name": "Notepad",
+      "Description": "Create and edit plain-text files, notes, and scripts",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.OneDrive"
+      ],
+      "Name": "OneDrive",
+      "Description": "Sync and back up files with OneDrive cloud storage",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.OutlookForWindows"
+      ],
+      "Name": "Outlook",
+      "Description": "Email and calendar app for Microsoft and other supported accounts",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.Paint"
+      ],
+      "Name": "Paint",
+      "Description": "Draw, crop, resize, and edit images",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.MSPaint"
+      ],
+      "Name": "Paint 3D",
+      "Description": "3D drawing app (discontinued)",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.YourPhone"
+      ],
+      "Name": "Phone Link",
+      "Description": "Connect an Android phone or iPhone to receive notifications, view messages, and make calls on your PC",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.Windows.Photos"
+      ],
+      "Name": "Photos",
+      "Description": "View and organize photos and videos, and edit pictures",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.RemoteDesktop"
+      ],
+      "Name": "Remote Desktop",
+      "Description": "Remote Desktop client app (Microsoft Store version; discontinued)",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCO.LTD.Bixby"
+      ],
+      "Name": "Samsung Bixby",
+      "Description": "Voice commands for apps, files, and settings on supported Galaxy Books",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCoLtd.SamsungFlux"
+      ],
+      "Name": "Samsung Flow",
+      "Description": "Samsung phone-to-PC connectivity, file sharing, and notification syncing",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCO.LTD.SamsungWelcome"
+      ],
+      "Name": "Samsung Galaxy Book Experience",
+      "Description": "Samsung app launcher and feature guides for Galaxy Book",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCO.LTD.PCGallery"
+      ],
+      "Name": "Samsung Gallery",
+      "Description": "Samsung photo and video gallery",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCoLtd.MultiControl"
+      ],
+      "Name": "Samsung Multi control",
+      "Description": "Samsung keyboard and mouse sharing across compatible Galaxy devices",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCoLtd.SamsungNotes"
+      ],
+      "Name": "Samsung Notes",
+      "Description": "Notes, handwriting, and PDF annotation on supported Galaxy Books",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCO.LTD.PENUP"
+      ],
+      "Name": "Samsung PENUP",
+      "Description": "Samsung drawing and coloring app",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCoLtd.SamsungQuickShare"
+      ],
+      "Name": "Samsung Quick Share",
+      "Description": "Samsung app for file sharing between nearby devices",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCO.LTD.SamsungScreenRecording"
+      ],
+      "Name": "Samsung Screen recorder",
+      "Description": "Record the screen and webcam on supported Galaxy Books",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCoLtd.SecondScreen"
+      ],
+      "Name": "Samsung Second screen",
+      "Description": "Samsung app for using a compatible Galaxy tablet as an additional PC display",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCO.LTD.SmartThingsWindows"
+      ],
+      "Name": "Samsung SmartThings",
+      "Description": "Samsung app for connecting, monitoring, and controlling smart home devices",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "SAMSUNGELECTRONICSCO.LTD.SamsungStudio"
+      ],
+      "Name": "Samsung Studio",
+      "Description": "Samsung video editing app",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.ScreenSketch"
+      ],
+      "Name": "Snipping Tool",
+      "Description": "Capture, annotate, save, and share screenshots",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.StartExperiencesApp"
+      ],
+      "Name": "Start Experiences App",
+      "Description": "This app powers Windows Widgets (My Feed)",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.SurfaceHub"
+      ],
+      "Name": "Surface",
+      "Description": "Surface device settings and support, including smart charging controls on supported models",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.WidgetsPlatformRuntime"
+      ],
+      "Name": "Widgets Platform Runtime",
+      "Description": "Runtime required for Windows Widgets to function",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "MicrosoftCorporationII.Windows365"
+      ],
+      "Name": "Windows App",
+      "Description": "Remote desktop and cloud PC client (replaces the Remote Desktop app)",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "MicrosoftWindows.Client.WebExperience"
+      ],
+      "Name": "Windows Widgets",
+      "Description": "Helps deliver and update certain features, like Widgets, through the Microsoft Store",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.GamingApp"
+      ],
+      "Name": "XBOX",
+      "Description": "Xbox gaming app for Windows, required to install some PC games",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.XboxGameOverlay"
+      ],
+      "Name": "Xbox Game Overlay",
+      "Description": "Game overlay that's part of Xbox Game Bar. This app is required for certain games. Warning: Uninstalling this app may reduce game performance on PCs with certain modern processors.",
+      "Recommendation": "optional"
+    },
+    {
+      "Ids": [
+        "Microsoft.XboxSpeechToTextOverlay"
+      ],
+      "Name": "Game Speech Window",
+      "Description": "Speech-to-text and text-to-speech for chat in supported games. Warning: This Windows component can be difficult to reinstall after removal",
+      "Recommendation": "unsafe"
+    },
+    {
+      "Ids": [
+        "Microsoft.GetHelp"
+      ],
+      "Name": "Get Help",
+      "Description": "Required for some Windows 11 Troubleshooters and support interactions",
+      "Recommendation": "unsafe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Edge",
+        "XPFFTQ037JWMHS"
+      ],
+      "Name": "Microsoft Edge",
+      "Description": "Windows' default browser, WARNING: Removing this app also removes the only browser from Windows Sandbox and could affect other apps",
+      "Recommendation": "unsafe"
+    },
+    {
+      "Ids": [
+        "Microsoft.WindowsStore"
+      ],
+      "Name": "Microsoft Store",
+      "Description": "Install and update Windows apps and games. Warning: Removing the Store can make app installation and recovery more difficult",
+      "Recommendation": "unsafe"
+    },
+    {
+      "Ids": [
+        "Microsoft.WindowsTerminal"
+      ],
+      "Name": "Terminal",
+      "Description": "Default terminal app in windows 11 (Command Prompt, PowerShell, WSL), WARNING: Do not remove if you launched Win11Debloat from Windows Terminal, as this will cause the script to fail.",
+      "Recommendation": "unsafe"
+    },
+    {
+      "Ids": [
+        "Microsoft.XboxIdentityProvider"
+      ],
+      "Name": "Xbox Identity Provider",
+      "Description": "Xbox sign-in framework, required for some games and Xbox services",
+      "Recommendation": "unsafe"
+    },
+    {
+      "Ids": [
+        "Microsoft.Xbox.TCUI"
+      ],
+      "Name": "Xbox Live (TCUI)",
+      "Description": "Provides Xbox profile cards, invitations, and other in-game Xbox interfaces",
+      "Recommendation": "unsafe"
+    }
+  ]
+}
