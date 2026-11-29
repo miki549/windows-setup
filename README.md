@@ -98,10 +98,12 @@ visszaállítási pont és újraindítás nélkül).
     `tailscale up --authkey=…`; sikeres csatlakozás után a kulcsot törli a gépről.
 17. `winget upgrade --all`.
 18. Indítópult: a `StartupApps` listában szereplő programok indulásának engedélyezése / tiltása.
-19. **Kézi telepítők** (most a Canon): letölti, elindítja, és megvárja, amíg végigkattintod.
-20. `custom\*.ps1` scriptek a `CustomScripts.Order` sorrendjében (ha nincs megadva, ABC sorrendben) –
+19. Start menü és tálca: a `Pins` listában lévő appok rögzítése (a Windows a következő bejelentkezéskor
+    teszi ki őket; utána szabadon módosíthatók).
+20. **Kézi telepítők** (most a Canon): letölti, elindítja, és megvárja, amíg végigkattintod.
+21. `custom\*.ps1` scriptek a `CustomScripts.Order` sorrendjében (ha nincs megadva, ABC sorrendben) –
     szándékosan a legutolsó lépés, minden más után.
-21. Összefoglaló az asztalra (`setup_osszefoglalo.txt`, `setup_log.txt`). A Windows
+22. Összefoglaló az asztalra (`setup_osszefoglalo.txt`, `setup_log.txt`). A Windows
     frissítésekhez létrehoz egy SYSTEM-ként futó, indításkor induló feladatot, ami addig
     frissít és indít újra, amíg van frissítés (legfeljebb `MaxPasses` kör), aztán törli magát.
     Végül újraindítás 60 mp múlva (megszakítás: `shutdown /a`).

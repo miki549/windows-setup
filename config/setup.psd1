@@ -170,6 +170,16 @@
     # Példa: @{ Name = 'Discord'; Enabled = $false; Location = 'Run' }
     StartupApps = @()
 
+    # Start menü és tálca: rögzített appok, sorrendben (a konfigurátor "Start és tálca" füle állítja).
+    # Kind: 'lnk' (Start menü parancsikon; Link = relatív út a Programs mappán belül, vagy csak a neve),
+    #       'uwp' (AppId = AUMID), 'desktopid' (AppId, pl. 'Microsoft.Windows.Explorer').
+    # A Windows a telepítés utáni első bejelentkezéskor alkalmazza; utána szabadon átrendezhető, levehető.
+    # Példa: @{ Name = 'Discord'; Kind = 'lnk'; Link = 'Discord Inc\Discord.lnk'; Start = $true; Taskbar = $true }
+    Pins = @{
+        TaskbarReplace = $true   # $true: a tálcán csak ezek legyenek (az alapértelmezett Edge/Store/Fájlkezelő helyett)
+        Items          = @()
+    }
+
     # Kézi telepítők: a setup LEGVÉGÉN indulnak, minden automatikus lépés után.
     # Ezeken végig kell kattintani; a setup megvárja, amíg végzel.
     ManualInstallers = @(

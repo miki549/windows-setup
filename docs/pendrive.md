@@ -64,6 +64,18 @@ A fülek az ablak bal oldalán vannak, egymás alatt.
   - A setup a `StartupApproved` kulcsba írja az állapotot, ezért a letiltás akkor is érvényes,
     ha a program csak később (pl. az első indításakor) veszi fel magát. Ha egy engedélyezett
     program bejegyzése hiányzik, a setup létrehozza (ha a program már fent van).
+- **Start és tálca:** mely appok legyenek rögzítve a Start menüben és a tálcán, sorrendben
+  (Fel / Le gombok). Soronként két pipa: **Start** és **Tálca**.
+  - **„Átvétel erről a gépről”**: ennek a gépnek a mostani Start menü és tálca rögzítéseit tölti be.
+    A tálcára tett Windows-appokat (pl. Számológép) innen nem látja, azokat alul add hozzá.
+  - Alul a lenyíló listában ennek a gépnek a Start menü parancsikonjai és a Windows appjai
+    (Fájlkezelő, Gépház, Terminál, Számológép…) vannak. Ami ezen a gépen nincs fent, azt a
+    parancsikonja nevével írd be (pl. `Visual Studio Code`); a setup a friss gép Start menüjében
+    név szerint keresi, és ha nem találja, kihagyja (a naplóban szól).
+  - **„A tálcán csak ezek legyenek”**: bekapcsolva az alapértelmezett tálcaikonok (Edge, Store,
+    Fájlkezelő) helyett csak a listád kerül a tálcára – a Fájlkezelőt ilyenkor vedd fel a listába.
+  - A Windows a telepítés utáni **első bejelentkezéskor** teszi ki őket (a hivatalos, házirendes
+    módon). Utána szabadon átrendezheted, leveheted vagy újakat tehetsz ki.
 - **VS Code:** a telepítendő bővítmények. **„Bővítmények beolvasása erről a gépről”** a mostani
   VS Code-od bővítményeit tölti be (bepipálva); alul kézzel is felvehetsz azonosítót
   (`kiado.nev`, pl. `ms-python.python`). Kell hozzá, hogy a VS Code be legyen pipálva a programok között.

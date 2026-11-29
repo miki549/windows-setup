@@ -327,6 +327,15 @@ try {
     }
     # VS Code bővítmények
     if ($null -ne $p.VsCodeExtensions) { $base.VsCodeExtensions = @(@($p.VsCodeExtensions) | Where-Object { $_ } | ForEach-Object { [string]$_ }) }
+    # Start menü és tálca (a GUI "Start és tálca" füle)
+    if ($p.Pins) {
+        $base.Pins = @{
+            TaskbarReplace = [bool]$p.Pins.TaskbarReplace
+            Items          = @(@($p.Pins.Items) | Where-Object { $_ -and $_.Name } | ForEach-Object {
+                @{ Name = [string]$_.Name; Kind = [string]$_.Kind; Link = [string]$_.Link; AppId = [string]$_.AppId; Start = [bool]$_.Start; Taskbar = [bool]$_.Taskbar }
+            })
+        }
+    }
     # Indítópult
     if ($null -ne $p.StartupApps) {
         $base.StartupApps = @(@($p.StartupApps) | Where-Object { $_ -and $_.Name } | ForEach-Object {

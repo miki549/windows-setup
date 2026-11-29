@@ -139,6 +139,12 @@ function Invoke-WindowsUpdatePass {
 # ============================================================
 if ($UpdatesOnly) {
     Write-SetupLog '=== Windows Update kor (utemezett feladat) ==='
+    # A feladat SYSTEM-ként, láthatatlanul fut: a bejelentkezett felhasználónak üzenünk, hogy tudja
+    function Send-UpdateNotice([string]$Text) {
+        $msgExe = Join-Path $env:SystemRoot 'System32\msg.exe'
+        if (Test-Path $msgExe) { try { & $msgExe '*' '/TIME:600' $Text 2>$null | Out-Null } catch { } }
+    }
+    Send-UpdateNotice 'WinSetup: a Windows frissitesek telepitese elindult a hatterben. A gep szukseg eseten magatol ujraindul; a Gephazban nem kell semmit csinalnod.'
     # Ha egy kör után nem kell újraindítás, de volt frissítés, rögtön újra keres (pl. a Defender
     # platform frissítése után jöhet még egy), így nem kell a következő indításig várni.
     while ($true) {
@@ -153,11 +159,14 @@ if ($UpdatesOnly) {
         }
         if ((Test-PendingReboot) -and $pass -lt $cfg.WindowsUpdate.MaxPasses) {
             Write-SetupLog "Ujrainditas a frissitesek befejezesehez (kor: $pass/$($cfg.WindowsUpdate.MaxPasses))"
+            Send-UpdateNotice 'WinSetup: frissitesek telepitve, a gep 2 perc mulva ujraindul a befejezeshez. Mentsd, amin dolgozol.'
+            Start-Sleep -Seconds 120
             Restart-Computer -Force
             exit
         }
         if ($count -eq 0 -or $pass -ge $cfg.WindowsUpdate.MaxPasses) {
             Write-SetupLog 'Windows Update kesz, az utemezett feladat torolve.' 'OK'
+            Send-UpdateNotice 'WinSetup: a Windows frissitesek telepitese befejezodott.'
             Unregister-UpdateTask
             break
         }
@@ -477,6 +486,18 @@ if ($startupItems.Count -gt 0) {
             Set-StartupApproval -Name $s.Name -Enabled $en -Location $apprLoc
             Write-SetupLog ("Inditopult: '{0}' {1}" -f $s.Name, $(if ($en) { 'engedelyezve' } else { 'letiltva' }))
         }
+    }
+}
+
+# --- Start menü és tálca: rögzített appok -------------------------------------
+# A Windows a következő bejelentkezéskor (a setup végi újraindítás után) teszi ki őket.
+$pinItems = @()
+if ($cfg.Pins) { $pinItems = @($cfg.Pins.Items | Where-Object { $_ -and ($_.Start -or $_.Taskbar) }) }
+if ($pinItems.Count -gt 0) {
+    Invoke-SetupStep 'Start menu es talca: rogzitett appok' {
+        $r = Set-StartAndTaskbarPins -Items $pinItems -TaskbarReplace ([bool]$cfg.Pins.TaskbarReplace) -LayoutDir (Join-Path $WorkDir 'layout')
+        Write-SetupLog ("Rogzites: {0} Start menu es {1} talca elem; a kovetkezo bejelentkezeskor jelennek meg." -f $r.Start, $r.Taskbar)
+        if (@($r.Missing).Count -gt 0) { Write-SetupLog ("Nem talalt parancsikon, kimarad: {0}" -f (@($r.Missing) -join ', ')) 'WARN' }
     }
 }
 

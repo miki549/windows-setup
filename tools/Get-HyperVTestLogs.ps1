@@ -71,6 +71,11 @@ try {
     Copy-Logs "$win\Windows\Panther\UnattendGC\setupact.log" 'Panther\UnattendGC'
     Copy-Logs "$win\Users\*\AppData\Local\Temp\*-????????-????.log" 'Office'
     Copy-Logs "$win\Windows\Temp\*-????????-????.log" 'Office\Windows-Temp'
+    Copy-Logs "$win\ProgramData\WinSetup\layout\*" 'Layout'
+    # A Start menü állapota (rögzítések, a házirend alkalmazásának nyoma)
+    $smh = 'AppData\Local\Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy'
+    Copy-Logs "$win\Users\*\$smh\LocalState\*" 'StartMenu\LocalState'
+    Copy-Logs "$win\Users\*\$smh\Settings\*" 'StartMenu\Settings'
 
     # --- Ellenőrzéshez: registry, eseménynaplók, config, mappalisták ---------------
     Write-Host 'Ellenorzeshez: registry, esemenynaplok, mappalistak...' -ForegroundColor Cyan

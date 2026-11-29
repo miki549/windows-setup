@@ -834,4 +834,139 @@ function Unregister-UpdateTask {
     Unregister-ScheduledTask -TaskName $script:UpdateTaskName -Confirm:$false -ErrorAction SilentlyContinue
 }
 
+# ------------------------------------------------------------
+# Start menü és tálca: rögzített appok.
+# A Windows hivatalos útja: a Start menühöz JSON (Configure Start Pins, applyOnce = csak egyszer),
+# a tálcához XML (Start Layout policy, PinGeneration = levehető). A Windows a következő
+# bejelentkezéskor alkalmazza őket; a tálca zárolását utána egy ütemezett feladat feloldja.
+# ------------------------------------------------------------
+$script:ExplorerPolicyKey = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer'
+$script:TaskbarUnlockTaskName = 'WinSetup-TaskbarUnlock'
+
+function ConvertTo-StartMenuEnvPath([string]$Path) {
+    foreach ($pair in @(@('APPDATA', $env:APPDATA), @('ALLUSERSPROFILE', $env:ALLUSERSPROFILE))) {
+        $prefix = [string]$pair[1]
+        if ($prefix -and $Path.StartsWith($prefix + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            return ('%' + $pair[0] + '%' + $Path.Substring($prefix.Length))
+        }
+    }
+    return $Path
+}
+
+# A parancsikon megkeresése a Start menüben: előbb a megadott relatív úton, aztán a neve alapján
+# (a név helyettesítő karaktert is tartalmazhat, pl. 'GIMP*').
+function Resolve-StartMenuLink([string]$Link) {
+    if (-not $Link) { return $null }
+    if (-not $Link.EndsWith('.lnk', [StringComparison]::OrdinalIgnoreCase)) { $Link += '.lnk' }
+    $roots = @(
+        (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'),
+        (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs')
+    )
+    foreach ($r in $roots) {
+        $p = Join-Path $r $Link
+        if (Test-Path -LiteralPath $p) { return $p }
+    }
+    $leaf = Split-Path -Path $Link -Leaf
+    foreach ($r in $roots) {
+        $hit = Get-ChildItem -Path $r -Recurse -File -Filter $leaf -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($hit) { return $hit.FullName }
+    }
+    # Verziószámos nevek: pl. 'IntelliJ IDEA.lnk' helyett 'IntelliJ IDEA 2026.2.lnk'
+    $prefix = [IO.Path]::GetFileNameWithoutExtension($leaf)
+    foreach ($r in $roots) {
+        $hit = Get-ChildItem -Path $r -Recurse -File -Filter ($prefix + '*.lnk') -ErrorAction SilentlyContinue |
+            Sort-Object { $_.BaseName.Length } | Select-Object -First 1
+        if ($hit) { return $hit.FullName }
+    }
+    return $null
+}
+
+function Set-RegistryValueSafe([string]$Path, [string]$Name, $Value, [string]$Type) {
+    if (-not (Test-Path $Path)) { New-Item -Path $Path -Force | Out-Null }
+    New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType $Type -Force | Out-Null
+}
+
+# Visszaadja: Start (db), Taskbar (db), Missing (a nem talált parancsikonok neve)
+function Set-StartAndTaskbarPins {
+    param([Parameter(Mandatory)]$Items, [bool]$TaskbarReplace = $true, [Parameter(Mandatory)][string]$LayoutDir)
+    if (-not (Test-Path $LayoutDir)) { New-Item -ItemType Directory -Path $LayoutDir -Force | Out-Null }
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $startPins = New-Object System.Collections.ArrayList
+    $taskbarPins = New-Object System.Collections.ArrayList
+    $missing = @()
+    foreach ($it in @($Items)) {
+        $kind = [string]$it.Kind
+        $id = [string]$it.AppId
+        $idX = [System.Security.SecurityElement]::Escape($id)
+        if ($kind -eq 'uwp') {
+            $startEntry = [ordered]@{ packagedAppId = $id }
+            $tbEntry = "<taskbar:UWA AppUserModelID=`"$idX`" PinGeneration=`"1`"/>"
+        } elseif ($kind -eq 'desktopid') {
+            $startEntry = [ordered]@{ desktopAppId = $id }
+            $tbEntry = "<taskbar:DesktopApp DesktopApplicationID=`"$idX`" PinGeneration=`"1`"/>"
+        } else {
+            $lnk = Resolve-StartMenuLink ([string]$it.Link)
+            if (-not $lnk) { $missing += [string]$it.Name; continue }
+            $envPath = ConvertTo-StartMenuEnvPath $lnk
+            $startEntry = [ordered]@{ desktopAppLink = $envPath }
+            $tbEntry = "<taskbar:DesktopApp DesktopApplicationLinkPath=`"$([System.Security.SecurityElement]::Escape($envPath))`" PinGeneration=`"1`"/>"
+        }
+        if ($it.Start) { [void]$startPins.Add($startEntry) }
+        if ($it.Taskbar) { [void]$taskbarPins.Add($tbEntry) }
+    }
+
+    # --- Start menü: JSON, egyszer alkalmazva (utána a felhasználó szabadon módosíthatja) ---
+    if ($startPins.Count -gt 0) {
+        $json = ConvertTo-Json -InputObject ([ordered]@{ applyOnce = $true; pinnedList = @($startPins) }) -Depth 4 -Compress
+        $jsonPath = Join-Path $LayoutDir 'StartPins.json'
+        [IO.File]::WriteAllText($jsonPath, $json, $utf8)
+        # Csoportházirend formája (24H2 KB5062660-tól): bekapcsolás + a JSON SZÖVEGE
+        # (fájl útvonalával a Start menü nem alkalmazta – a 2026-11-29-i tesztben).
+        Set-RegistryValueSafe $script:ExplorerPolicyKey 'ConfigureStartPins' 1 'DWord'
+        Set-RegistryValueSafe $script:ExplorerPolicyKey 'ConfigureStartPinsJSON' $json 'String'
+        # Ugyanez az MDM (Policy CSP) helyén, a JSON szövegével
+        $pm = 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Start'
+        Set-RegistryValueSafe $pm 'ConfigureStartPins' $json 'String'
+        Set-RegistryValueSafe $pm 'ConfigureStartPins_ProviderSet' 1 'DWord'
+    }
+
+    # --- Tálca: XML a Start Layout policy-vel; a zárolást az első bejelentkezés után feloldjuk ---
+    if ($taskbarPins.Count -gt 0) {
+        $placement = if ($TaskbarReplace) { ' PinListPlacement="Replace"' } else { '' }
+        $pinLines = ($taskbarPins | ForEach-Object { '        ' + $_ }) -join "`r`n"
+        $xml = '<?xml version="1.0" encoding="utf-8"?>' + "`r`n" +
+            '<LayoutModificationTemplate xmlns="http://schemas.microsoft.com/Start/2014/LayoutModification"' +
+            ' xmlns:defaultlayout="http://schemas.microsoft.com/Start/2014/FullDefaultLayout"' +
+            ' xmlns:start="http://schemas.microsoft.com/Start/2014/StartLayout"' +
+            ' xmlns:taskbar="http://schemas.microsoft.com/Start/2014/TaskbarLayout" Version="1">' + "`r`n" +
+            "  <CustomTaskbarLayoutCollection$placement>`r`n" +
+            "    <defaultlayout:TaskbarLayout>`r`n" +
+            "      <taskbar:TaskbarPinList>`r`n" +
+            $pinLines + "`r`n" +
+            "      </taskbar:TaskbarPinList>`r`n" +
+            "    </defaultlayout:TaskbarLayout>`r`n" +
+            "  </CustomTaskbarLayoutCollection>`r`n" +
+            '</LayoutModificationTemplate>' + "`r`n"
+        [void][xml]$xml   # érvényes XML-e
+        $xmlPath = Join-Path $LayoutDir 'TaskbarLayout.xml'
+        [IO.File]::WriteAllText($xmlPath, $xml, $utf8)
+        Set-RegistryValueSafe $script:ExplorerPolicyKey 'StartLayoutFile' $xmlPath 'ExpandString'
+        Set-RegistryValueSafe $script:ExplorerPolicyKey 'LockedStartLayout' 1 'DWord'
+        Register-TaskbarUnlockTask
+    }
+    return [pscustomobject]@{ Start = $startPins.Count; Taskbar = $taskbarPins.Count; Missing = $missing }
+}
+
+# Bejelentkezés után 3 perccel feloldja a tálca zárolását (a rögzített ikonok maradnak), majd törli magát
+function Register-TaskbarUnlockTask {
+    $cmd = "Set-ItemProperty -Path '$($script:ExplorerPolicyKey)' -Name 'LockedStartLayout' -Value 0 -Type DWord; " +
+           "Unregister-ScheduledTask -TaskName '$($script:TaskbarUnlockTaskName)' -Confirm:`$false"
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$cmd`""
+    $trigger = New-ScheduledTaskTrigger -AtLogOn
+    $trigger.Delay = 'PT3M'
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+    Register-ScheduledTask -TaskName $script:TaskbarUnlockTaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+}
+
 Export-ModuleMember -Function *

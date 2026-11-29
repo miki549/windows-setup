@@ -96,4 +96,20 @@
         @{ Name = 'Magyar'; Id = 'hu-hu'; Default = $true  }
         @{ Name = 'Angol';  Id = 'en-us'; Default = $true  }
     )
+
+    # A Windows saját appjai, amiket a "Start és tálca" fülön rögzíteni lehet.
+    # Kind: 'uwp' (AppId = AUMID) vagy 'desktopid' (AppId = asztali app azonosító).
+    PinBuiltins = @(
+        @{ Name = 'Fájlkezelő';      Kind = 'desktopid'; AppId = 'Microsoft.Windows.Explorer' }
+        @{ Name = 'Gépház';          Kind = 'uwp';       AppId = 'windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel' }
+        @{ Name = 'Terminál';        Kind = 'uwp';       AppId = 'Microsoft.WindowsTerminal_8wekyb3d8bbwe!App' }
+        @{ Name = 'Számológép';      Kind = 'uwp';       AppId = 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App' }
+        @{ Name = 'Jegyzettömb';     Kind = 'uwp';       AppId = 'Microsoft.WindowsNotepad_8wekyb3d8bbwe!App' }
+        @{ Name = 'Paint';           Kind = 'uwp';       AppId = 'Microsoft.Paint_8wekyb3d8bbwe!App' }
+        @{ Name = 'Fényképek';       Kind = 'uwp';       AppId = 'Microsoft.Windows.Photos_8wekyb3d8bbwe!App' }
+        @{ Name = 'Kamera';          Kind = 'uwp';       AppId = 'Microsoft.WindowsCamera_8wekyb3d8bbwe!App' }
+        @{ Name = 'Kivágóeszköz';    Kind = 'uwp';       AppId = 'Microsoft.ScreenSketch_8wekyb3d8bbwe!App' }
+        @{ Name = 'Microsoft Store'; Kind = 'uwp';       AppId = 'Microsoft.WindowsStore_8wekyb3d8bbwe!App' }
+        @{ Name = 'Microsoft Edge';  Kind = 'desktopid'; AppId = 'MSEdge' }
+    )
 }

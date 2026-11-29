@@ -104,6 +104,44 @@
         </DockPanel>
       </TabItem>
 
+      <!-- ===================== Start és tálca ===================== -->
+      <TabItem Header="Start és tálca">
+        <DockPanel Margin="12">
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock TextWrapping="Wrap"
+              Text="Mely appok legyenek rögzítve a Start menüben és a tálcán, ebben a sorrendben (a lista teteje kerül előre). A friss gépen a telepítés utáni első bejelentkezéskor jelennek meg; utána szabadon átrendezheted vagy leveheted őket."/>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
+              <Button x:Name="PinScan" Content="Átvétel erről a gépről" Padding="10,3"
+                      ToolTip="Ennek a gépnek a Start menüben és a tálcán rögzített appjait tölti be."/>
+              <TextBlock x:Name="PinStatus" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="#555" TextWrapping="Wrap" MaxWidth="560"/>
+            </StackPanel>
+            <CheckBox x:Name="TaskbarReplace" Margin="0,0,0,6"
+                      Content="A tálcán csak ezek legyenek (az alapértelmezett ikonok – Edge, Store, Fájlkezelő – helyett)"/>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+            <StackPanel Orientation="Horizontal">
+              <ComboBox x:Name="PinAdd" Width="380" IsEditable="True"
+                        ToolTip="Válassz a listából (ennek a gépnek a Start menüje és a Windows appjai), vagy írd be a parancsikon nevét, pl. Discord – Enter vagy Hozzáadás"/>
+              <Button x:Name="PinAddBtn" Content="Hozzáadás" Margin="8,0,0,0" Padding="10,0"/>
+              <Button x:Name="PinRemove" Content="Kijelölt törlése" Margin="8,0,0,0" Padding="10,0"/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}"
+              Text="Ami ezen a gépen nincs fent, azt a parancsikonja nevével add hozzá (ahogy a Start menüben látszik, pl. „Visual Studio Code”). A setup a friss gép Start menüjében név szerint keresi; ha nem találja, kihagyja."/>
+          </StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ListBox x:Name="PinList" Grid.Column="0"/>
+            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+              <Button x:Name="PinUp" Content="Fel" Width="80" Margin="0,0,0,6"/>
+              <Button x:Name="PinDown" Content="Le" Width="80"/>
+            </StackPanel>
+          </Grid>
+        </DockPanel>
+      </TabItem>
+
       <!-- ===================== VS Code ===================== -->
       <TabItem Header="VS Code">
         <DockPanel Margin="12">

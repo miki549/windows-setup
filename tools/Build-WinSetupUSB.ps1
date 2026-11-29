@@ -382,6 +382,205 @@ function Get-DebloatSelection {
 }
 
 # ============================================================
+# Start menü és tálca: rögzített appok
+# ============================================================
+$script:PinChoices = @{}   # a hozzáadó lista szövege -> elem
+$script:StartMenuRoots = @(
+    (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'),
+    (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs')
+)
+
+# Ennek a gépnek a Start menü parancsikonjai (az eltávolítók és súgók nélkül)
+function Get-StartMenuShortcuts {
+    $skip = '(?i)uninstall|eltávolít|readme|release notes|documentation|website|\bhelp\b|súgó|manual'
+    foreach ($root in $script:StartMenuRoots) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.lnk' -ErrorAction SilentlyContinue)) {
+            if ($f.BaseName -match $skip) { continue }
+            [pscustomobject]@{ Name = $f.BaseName; Link = $f.FullName.Substring($root.Length + 1); Full = $f.FullName }
+        }
+    }
+}
+
+function Get-PinKey($Data) {
+    if ([string]$Data.Kind -eq 'lnk') { return 'lnk:' + ([string]$Data.Link).ToLowerInvariant() }
+    return ([string]$Data.Kind) + ':' + ([string]$Data.AppId).ToLowerInvariant()
+}
+
+function Get-BuiltinPin([string]$AppId) {
+    foreach ($b in @($catalog.PinBuiltins)) {
+        if ([string]$b.AppId -ieq $AppId) { return [pscustomobject]@{ Name = [string]$b.Name; Kind = [string]$b.Kind; Link = ''; AppId = [string]$b.AppId } }
+    }
+    return $null
+}
+
+function Add-PinItem($Data, [bool]$Start, [bool]$Taskbar) {
+    $list = Ctl 'PinList'
+    $key = Get-PinKey $Data
+    foreach ($r in $list.Items) {
+        if ($r.Tag.Key -eq $key) {
+            if ($Start) { $r.Tag.Start.IsChecked = $true }
+            if ($Taskbar) { $r.Tag.Taskbar.IsChecked = $true }
+            return $false
+        }
+    }
+    $row = New-HPanel
+    $row.Margin = New-Th 0 2 0 2
+    $cs = New-Object System.Windows.Controls.CheckBox
+    $cs.Content = 'Start'; $cs.IsChecked = $Start; $cs.Width = 64
+    $cs.VerticalAlignment = [System.Windows.VerticalAlignment]::Center
+    $ct = New-Object System.Windows.Controls.CheckBox
+    $ct.Content = 'Tálca'; $ct.IsChecked = $Taskbar; $ct.Width = 64
+    $ct.VerticalAlignment = [System.Windows.VerticalAlignment]::Center
+    $sp = New-Object System.Windows.Controls.StackPanel
+    [void]$sp.Children.Add((New-Text ([string]$Data.Name)))
+    $detail = switch ([string]$Data.Kind) { 'uwp' { 'Windows app' } 'desktopid' { 'Windows' } default { [string]$Data.Link } }
+    [void]$sp.Children.Add((New-Text $detail '#777777' -Size 11))
+    [void]$row.Children.Add($cs)
+    [void]$row.Children.Add($ct)
+    [void]$row.Children.Add($sp)
+    $row.Tag = @{ Key = $key; Data = $Data; Start = $cs; Taskbar = $ct }
+    [void]$list.Items.Add($row)
+    return $true
+}
+
+# A hozzáadó lista: a Windows appjai + ennek a gépnek a Start menü parancsikonjai
+function Update-PinChoices {
+    $combo = Ctl 'PinAdd'
+    $combo.Items.Clear()
+    $script:PinChoices = @{}
+    foreach ($b in @($catalog.PinBuiltins)) {
+        $text = "$($b.Name)  (Windows)"
+        $script:PinChoices[$text] = [pscustomobject]@{ Name = [string]$b.Name; Kind = [string]$b.Kind; Link = ''; AppId = [string]$b.AppId }
+        [void]$combo.Items.Add($text)
+    }
+    $seen = @{}
+    foreach ($s in @(Get-StartMenuShortcuts | Sort-Object Name)) {
+        $text = [string]$s.Name
+        if ($seen.ContainsKey($text)) { $text = "$($s.Name)  ($($s.Link))" }
+        $seen[[string]$s.Name] = $true
+        if ($script:PinChoices.ContainsKey($text)) { continue }
+        $script:PinChoices[$text] = [pscustomobject]@{ Name = [string]$s.Name; Kind = 'lnk'; Link = [string]$s.Link; AppId = '' }
+        [void]$combo.Items.Add($text)
+    }
+}
+
+# Ennek a gépnek a mostani Start menü és tálca rögzítései
+function Import-CurrentPins {
+    $shortcuts = @(Get-StartMenuShortcuts)
+    $byName = @{}; $byFull = @{}
+    foreach ($s in $shortcuts) {
+        if (-not $byName.ContainsKey([string]$s.Name)) { $byName[[string]$s.Name] = $s }
+        $byFull[[string]$s.Full] = $s
+    }
+    $nStart = 0; $nTb = 0; $note = ''
+    # 1) Start menü: Export-StartLayout (JSON)
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('winsetup-start-' + [guid]::NewGuid().ToString('N') + '.json')
+    try {
+        Export-StartLayout -Path $tmp -ErrorAction Stop
+        $j = [IO.File]::ReadAllText($tmp, [Text.Encoding]::UTF8) | ConvertFrom-Json
+        $appNames = @{}
+        try { foreach ($a in @(Get-StartApps)) { $appNames[[string]$a.AppID] = [string]$a.Name } } catch { }
+        foreach ($p in @($j.pinnedList)) {
+            $d = $null
+            if ($p.desktopAppLink) {
+                $full = [Environment]::ExpandEnvironmentVariables([string]$p.desktopAppLink)
+                $s = $byFull[$full]
+                if ($s) { $d = [pscustomobject]@{ Name = [string]$s.Name; Kind = 'lnk'; Link = [string]$s.Link; AppId = '' } }
+                else {
+                    $leaf = [IO.Path]::GetFileNameWithoutExtension($full)
+                    $d = [pscustomobject]@{ Name = $leaf; Kind = 'lnk'; Link = "$leaf.lnk"; AppId = '' }
+                }
+            } elseif ($p.packagedAppId -or $p.desktopAppId) {
+                $kind = if ($p.packagedAppId) { 'uwp' } else { 'desktopid' }
+                $id = if ($p.packagedAppId) { [string]$p.packagedAppId } else { [string]$p.desktopAppId }
+                $d = Get-BuiltinPin $id
+                if (-not $d) {
+                    $n = $appNames[$id]
+                    if (-not $n) { $n = ($id -split '[_!]')[0] }
+                    $d = [pscustomobject]@{ Name = $n; Kind = $kind; Link = ''; AppId = $id }
+                }
+            }
+            if ($d) { [void](Add-PinItem -Data $d -Start $true -Taskbar $false); $nStart++ }
+        }
+    } catch {
+        $note = " A Start menüt nem tudtam kiolvasni ($($_.Exception.Message))."
+    } finally {
+        Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+    }
+    # 2) Tálca: a rögzített parancsikonok mappája
+    $tbDir = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($f in @(Get-ChildItem -LiteralPath $tbDir -Filter '*.lnk' -File -ErrorAction SilentlyContinue)) {
+        $target = ''
+        try { $target = [string]$shell.CreateShortcut($f.FullName).TargetPath } catch { }
+        $d = $null
+        if ($target -match '\\explorer\.exe$' -or $f.BaseName -in @('File Explorer', 'Fájlkezelő')) {
+            $d = Get-BuiltinPin 'Microsoft.Windows.Explorer'
+        } elseif ($byName.ContainsKey($f.BaseName)) {
+            $s = $byName[$f.BaseName]
+            $d = [pscustomobject]@{ Name = [string]$s.Name; Kind = 'lnk'; Link = [string]$s.Link; AppId = '' }
+        } else {
+            $s = $null
+            if ($target) {
+                foreach ($c in $shortcuts) {
+                    try { if ([string]$shell.CreateShortcut($c.Full).TargetPath -ieq $target) { $s = $c; break } } catch { }
+                }
+            }
+            if ($s) { $d = [pscustomobject]@{ Name = [string]$s.Name; Kind = 'lnk'; Link = [string]$s.Link; AppId = '' } }
+            else { $d = [pscustomobject]@{ Name = $f.BaseName; Kind = 'lnk'; Link = "$($f.BaseName).lnk"; AppId = '' } }
+        }
+        if ($d) { [void](Add-PinItem -Data $d -Start $false -Taskbar $true); $nTb++ }
+    }
+    (Ctl 'PinStatus').Text = "Átvéve: $nStart Start menü és $nTb tálca elem. A tálcára tett Windows-appokat (pl. Számológép) innen nem látom, azokat alul add hozzá.$note"
+}
+
+(Ctl 'PinScan').Add_Click({
+    try {
+        $win.Cursor = [System.Windows.Input.Cursors]::Wait
+        Import-CurrentPins
+    } catch {
+        (Ctl 'PinStatus').Text = "Hiba az átvételnél: $($_.Exception.Message)"
+    } finally {
+        $win.Cursor = $null
+    }
+})
+function Add-PinFromCombo {
+    $combo = Ctl 'PinAdd'
+    $t = ([string]$combo.Text).Trim()
+    if (-not $t) { return }
+    $d = $script:PinChoices[$t]
+    if (-not $d) {
+        $n = $t -replace '(?i)\.lnk$', ''
+        $d = [pscustomobject]@{ Name = $n; Kind = 'lnk'; Link = "$n.lnk"; AppId = '' }
+    }
+    if (-not (Add-PinItem -Data $d -Start $true -Taskbar $true)) { (Ctl 'PinStatus').Text = "Már a listában van: $($d.Name)" }
+    $combo.Text = ''
+}
+(Ctl 'PinAddBtn').Add_Click({ try { Add-PinFromCombo } catch { Show-Msg "Hiba: $($_.Exception.Message)" 'Hiba' } })
+(Ctl 'PinAdd').Add_PreviewKeyDown({
+    param($s, $e)
+    if ($e.Key -eq [System.Windows.Input.Key]::Return) { try { Add-PinFromCombo } catch { } }
+})
+(Ctl 'PinRemove').Add_Click({
+    $lb = Ctl 'PinList'
+    if ($lb.SelectedIndex -ge 0) { $lb.Items.RemoveAt($lb.SelectedIndex) }
+})
+function Move-PinItem([int]$Delta) {
+    $lb = Ctl 'PinList'
+    $i = $lb.SelectedIndex
+    if ($i -lt 0) { return }
+    $j = $i + $Delta
+    if ($j -lt 0 -or $j -ge $lb.Items.Count) { return }
+    $item = $lb.Items[$i]
+    $lb.Items.RemoveAt($i)
+    $lb.Items.Insert($j, $item)
+    $lb.SelectedIndex = $j
+}
+(Ctl 'PinUp').Add_Click({ Move-PinItem -1 })
+(Ctl 'PinDown').Add_Click({ Move-PinItem 1 })
+
+# ============================================================
 # Indítópult (mi induljon a géppel)
 # ============================================================
 $script:ApprovedBase = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved'
@@ -770,6 +969,16 @@ function Set-UiState($State) {
     if (Test-StateProp $State 'Tailscale') { $ts = $State.Tailscale }
     (Ctl 'TsUnattended').IsChecked = if ($ts) { [bool]$ts.Unattended } else { [bool]$script:BaseCfg.Tailscale.Unattended }
     (Ctl 'TsExtraArgs').Text = if ($ts) { [string]$ts.ExtraArgs } else { [string]$script:BaseCfg.Tailscale.ExtraArgs }
+    # Start menü és tálca
+    (Ctl 'PinList').Items.Clear()
+    (Ctl 'PinStatus').Text = ''
+    if (Test-StateProp $State 'PinItems') {
+        foreach ($pi in @($State.PinItems | Where-Object { $_ -and $_.Name })) {
+            $pd = [pscustomobject]@{ Name = [string]$pi.Name; Kind = [string]$pi.Kind; Link = [string]$pi.Link; AppId = [string]$pi.AppId }
+            [void](Add-PinItem -Data $pd -Start ([bool]$pi.Start) -Taskbar ([bool]$pi.Taskbar))
+        }
+    }
+    (Ctl 'TaskbarReplace').IsChecked = if (Test-StateProp $State 'TaskbarReplace') { [bool]$State.TaskbarReplace } else { [bool]$script:BaseCfg.Pins.TaskbarReplace }
 }
 
 function Save-UiState($Prof) {
@@ -810,6 +1019,11 @@ function Save-UiState($Prof) {
             [ordered]@{ Name = [string]$it.Tag.Name; Location = [string]$it.Tag.Location; Command = [string]$it.Tag.Command; Enabled = [bool]$it.IsChecked }
         })
         VsExtensions  = @(foreach ($it in (Ctl 'VsList').Items) { [ordered]@{ Id = [string]$it.Tag; Checked = [bool]$it.IsChecked } })
+        PinItems      = @(foreach ($r in (Ctl 'PinList').Items) {
+            $pd = $r.Tag.Data
+            [ordered]@{ Name = [string]$pd.Name; Kind = [string]$pd.Kind; Link = [string]$pd.Link; AppId = [string]$pd.AppId; Start = [bool]$r.Tag.Start.IsChecked; Taskbar = [bool]$r.Tag.Taskbar.IsChecked }
+        })
+        TaskbarReplace = [bool](Ctl 'TaskbarReplace').IsChecked
         ComputerName  = $Prof.ComputerName
         Power         = $Prof.Power
         WindowsUpdate = $Prof.WindowsUpdate
@@ -1209,6 +1423,15 @@ function Get-UiProfile {
             [ordered]@{ Name = [string]$it.Tag.Name; Enabled = [bool]$it.IsChecked; Location = [string]$it.Tag.Location; Command = [string]$it.Tag.Command }
         })
         Debloat          = Get-DebloatSelection
+        Pins             = [ordered]@{
+            TaskbarReplace = [bool](Ctl 'TaskbarReplace').IsChecked
+            Items          = @(foreach ($r in (Ctl 'PinList').Items) {
+                if ($r.Tag.Start.IsChecked -or $r.Tag.Taskbar.IsChecked) {
+                    $pd = $r.Tag.Data
+                    [ordered]@{ Name = [string]$pd.Name; Kind = [string]$pd.Kind; Link = [string]$pd.Link; AppId = [string]$pd.AppId; Start = [bool]$r.Tag.Start.IsChecked; Taskbar = [bool]$r.Tag.Taskbar.IsChecked }
+                }
+            })
+        }
     }
 }
 
@@ -1380,6 +1603,7 @@ $last = $null
 if (Test-Path $statePath) {
     try { $last = [IO.File]::ReadAllText($statePath, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch { $last = $null }
 }
+try { Update-PinChoices } catch { }
 Set-UiState $last
 if ($last) { (Ctl 'Status').Text = 'Az előző beállításaid betöltve.' }
 Update-UsbList
