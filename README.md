@@ -90,7 +90,9 @@ visszaállítási pont és újraindítás nélkül).
 11. Nyomtató driver `pnputil`-lal, ha a `Printers` listában van ilyen (most üres).
 12. Office: az Office Deployment Tool (`setup.exe`) letöltése közvetlenül a Microsofttól (aláírás-ellenőrzéssel), majd `setup.exe /configure config\office.xml`. Nem függ a wingettől.
 13. Energiaséma és időzítések: pontosan a `Power` szakaszban (a konfigurátor „Rendszer” fülén)
-    megadott séma, kijelző- és alvási idők, hálózatról és akkuról külön.
+    megadott séma, kijelző- és alvási idők, hálózatról és akkuról külön. Laptopon, ha a
+    `RefreshRate` be van kapcsolva, egy ütemezett feladat a kijelző frekvenciáját is az
+    áramforráshoz igazítja (töltőről / akkuról).
 14. Felhasználói fájlok (pl. `.ssh`) a `%USERPROFILE%`-ba, szigorított jogosultságokkal; majd Git:
     `user.name`/`user.email`, és a `Git.Repos` repók klónozása (alapból a `%USERPROFILE%\repositories` mappába).
 15. VS Code bővítmények (`VsCodeExtensions`), a hiányzók telepítése.

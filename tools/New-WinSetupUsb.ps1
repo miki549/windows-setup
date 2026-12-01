@@ -330,6 +330,10 @@ try {
             SleepDC   = [int]$p.Power.SleepDC
         }
     }
+    # Laptop: kijelző frekvencia az áramforrás szerint
+    if ($p.RefreshRate) {
+        $base.RefreshRate = @{ Enabled = [bool]$p.RefreshRate.Enabled; AC = [int]$p.RefreshRate.AC; DC = [int]$p.RefreshRate.DC }
+    }
     # Windows Update
     if ($p.WindowsUpdate) {
         $base.WindowsUpdate.Enabled = [bool]$p.WindowsUpdate.Enabled

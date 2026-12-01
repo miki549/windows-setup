@@ -958,6 +958,11 @@ function Set-UiState($State) {
     (Ctl 'WuEnabled').IsChecked = [bool]$wu.Enabled
     (Ctl 'WuAtStart').IsChecked = [bool]$wu.AtStart
     (Ctl 'WuMaxPasses').Text = [string][int]$wu.MaxPasses
+    $rr = $script:BaseCfg.RefreshRate
+    if ((Test-StateProp $State 'RefreshRate') -and $State.RefreshRate) { $rr = $State.RefreshRate }
+    (Ctl 'RefreshEnabled').IsChecked = [bool]$rr.Enabled
+    (Ctl 'RefreshAC').Text = [string][int]$rr.AC
+    (Ctl 'RefreshDC').Text = [string][int]$rr.DC
     # Hálózat
     $wf = $null
     if (Test-StateProp $State 'Wifi') { $wf = $State.Wifi }
@@ -1027,6 +1032,7 @@ function Save-UiState($Prof) {
         ComputerName  = $Prof.ComputerName
         Power         = $Prof.Power
         WindowsUpdate = $Prof.WindowsUpdate
+        RefreshRate   = $Prof.RefreshRate
         Wifi          = [ordered]@{ Ssid = $Prof.Wifi.Ssid; Auth = $Prof.Wifi.Auth; Hidden = $Prof.Wifi.Hidden }
         Tailscale     = [ordered]@{ Unattended = $Prof.Tailscale.Unattended; ExtraArgs = $Prof.Tailscale.ExtraArgs }
         RememberSecrets = [bool](Ctl 'RememberSecrets').IsChecked
@@ -1418,6 +1424,11 @@ function Get-UiProfile {
             AtStart   = [bool](Ctl 'WuAtStart').IsChecked
             MaxPasses = Get-IntField 'WuMaxPasses'
         }
+        RefreshRate      = [ordered]@{
+            Enabled = [bool](Ctl 'RefreshEnabled').IsChecked
+            AC      = Get-IntField 'RefreshAC'
+            DC      = Get-IntField 'RefreshDC'
+        }
         Wifi             = [ordered]@{
             Ssid     = (Ctl 'WifiSsid').Text.Trim()
             Password = (Ctl 'WifiPassword').Password
@@ -1480,6 +1491,11 @@ function Test-ProfileInput($Prof, [switch]$NeedIso) {
     }
     $mp = [int]$Prof.WindowsUpdate.MaxPasses
     if ($mp -lt 1 -or $mp -gt 20) { Show-Msg 'A frissítési körök száma 1 és 20 között legyen (Rendszer fül).' 'Hibás adat'; return $false }
+    if ($Prof.RefreshRate.Enabled) {
+        foreach ($hz in @([int]$Prof.RefreshRate.AC, [int]$Prof.RefreshRate.DC)) {
+            if ($hz -lt 24 -or $hz -gt 600) { Show-Msg 'A kijelző frekvenciája 24 és 600 Hz közötti egész szám legyen (Rendszer fül).' 'Hibás adat'; return $false }
+        }
+    }
     # Wi-Fi
     $wf = $Prof.Wifi
     if ($wf.Ssid) {

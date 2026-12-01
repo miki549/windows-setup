@@ -969,4 +969,76 @@ function Register-TaskbarUnlockTask {
     Register-ScheduledTask -TaskName $script:TaskbarUnlockTaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 }
 
+# ------------------------------------------------------------
+# Laptop: kijelző frissítési frekvenciája az áramforrás szerint (töltőről / akkuról).
+# A lib\Set-RefreshRate.ps1 a ProgramData-ba kerül, és egy ütemezett feladat futtatja a
+# bejelentkezett felhasználó nevében: bejelentkezéskor, töltő be-/kihúzásakor és ébredéskor.
+# ------------------------------------------------------------
+$script:RefreshRateTaskName = 'WinSetup-RefreshRate'
+
+function Register-RefreshRateTask {
+    param([Parameter(Mandatory)][int]$AcHz, [Parameter(Mandatory)][int]$DcHz)
+    $dir = Join-Path $env:ProgramData 'WinSetup\RefreshRate'
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    $src = Join-Path $PSScriptRoot 'Set-RefreshRate.ps1'
+    if (-not (Test-Path $src)) { throw "Nincs meg: $src" }
+    $scriptPath = Join-Path $dir 'Set-RefreshRate.ps1'
+    Copy-Item -LiteralPath $src -Destination $scriptPath -Force
+    (Get-Item -LiteralPath $scriptPath).IsReadOnly = $false
+
+    # conhost --headless: ablak nélkül fut (nem villan fel konzol)
+    $taskArgs = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$scriptPath`" -AcHz $AcHz -DcHz $DcHz"
+    $kernelPower = "*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=105 or EventID=507)]]"
+    $resume = "*[System[Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and EventID=1]]"
+    $sub = {
+        param([string]$Filter)
+        [System.Security.SecurityElement]::Escape("<QueryList><Query Id=`"0`" Path=`"System`"><Select Path=`"System`">$Filter</Select></Query></QueryList>")
+    }
+    $xml = @"
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>WinSetup: a kijelzo frissitesi frekvenciaja az aramforras szerint (toltorol $AcHz Hz, akkurol $DcHz Hz).</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <LogonTrigger><Enabled>true</Enabled></LogonTrigger>
+    <EventTrigger><Enabled>true</Enabled><Subscription>$(& $sub $kernelPower)</Subscription></EventTrigger>
+    <EventTrigger><Enabled>true</Enabled><Subscription>$(& $sub $resume)</Subscription></EventTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <GroupId>S-1-5-32-545</GroupId>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>Queue</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>false</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT2M</ExecutionTimeLimit>
+    <Priority>7</Priority>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>conhost.exe</Command>
+      <Arguments>$([System.Security.SecurityElement]::Escape($taskArgs))</Arguments>
+    </Exec>
+  </Actions>
+</Task>
+"@
+    [void][xml]$xml   # érvényes XML-e
+    Register-ScheduledTask -TaskName $script:RefreshRateTaskName -Xml $xml -Force | Out-Null
+    # Most rögtön is lefut (a bejelentkezett felhasználó nevében)
+    try { Start-ScheduledTask -TaskName $script:RefreshRateTaskName } catch { }
+}
+
 Export-ModuleMember -Function *

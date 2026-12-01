@@ -403,6 +403,14 @@ if ($cfg.Power) {
     }
 }
 
+# --- Laptop: kijelző frissítési frekvenciája az áramforrás szerint ----------
+if ($cfg.RefreshRate -and $cfg.RefreshRate.Enabled) {
+    Invoke-SetupStep 'Kijelzo frekvencia (toltorol / akkurol)' {
+        Register-RefreshRateTask -AcHz ([int]$cfg.RefreshRate.AC) -DcHz ([int]$cfg.RefreshRate.DC)
+        Write-SetupLog ("Kijelzo: toltorol {0} Hz, akkurol {1} Hz (utemezett feladat: WinSetup-RefreshRate)" -f $cfg.RefreshRate.AC, $cfg.RefreshRate.DC)
+    }
+}
+
 # --- Felhasználói fájlok (pl. .ssh) a %USERPROFILE%-ba ----------------------
 if ($cfg.UserFiles -and $cfg.UserFiles.Enabled) {
     $ufDir = Resolve-RepoPath $cfg.UserFiles.Dir

@@ -85,6 +85,11 @@ A fülek az ablak bal oldalán vannak, egymás alatt.
     nem változtat) és a kijelző kikapcsolása, alvó állapot percben, hálózatról és akkuról külön
     (0 = soha). Pontosan ezt állítja be, a gép típusától függetlenül. Az **„Asztali gép”** és a
     **„Laptop”** gomb csak kitölti a mezőket, utána bármit átírhatsz.
+  - **Kijelző frissítési frekvenciája (laptop):** bekapcsolva töltőről és akkuról más Hz-et állít
+    (pl. 144 / 60). Egy ütemezett feladat (`WinSetup-RefreshRate`) bejelentkezéskor, a töltő be- vagy
+    kihúzásakor és ébredéskor átállítja az elsődleges kijelzőt; ha a kijelző nem tudja a megadott
+    értéket (pl. még nincs fent a videokártya drivere), nem vált. Akku nélküli gépen nem csinál semmit.
+    Napló: `%LOCALAPPDATA%\WinSetup\refresh-rate.log`.
   - **Windows Update:** be/ki, kell-e egy kör már a setup elején, és legfeljebb hány kör fusson.
 - **Hálózat:**
   - **Otthoni Wi-Fi:** hálózatnév, jelszó, biztonság. A telepítés közben magától csatlakozik

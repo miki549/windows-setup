@@ -124,6 +124,15 @@
         SleepDC   = 30
     }
 
+    # Laptop: a kijelző frissítési frekvenciája az áramforrás szerint (Hz). Bekapcsolva egy ütemezett
+    # feladat bejelentkezéskor, a töltő be-/kihúzásakor és ébredéskor átállítja az elsődleges kijelzőt.
+    # Akku nélküli gépen nem csinál semmit; ha a kijelző nem tudja a megadott értéket, nem vált.
+    RefreshRate = @{
+        Enabled = $false
+        AC      = 144
+        DC      = 60
+    }
+
     # A custom\ mappában lévő saját .ps1 scriptek futtatása.
     # Order: ha megadod, CSAK a felsorolt scriptek futnak, EBBEN a sorrendben (a grafikus
     # konfigurátor ezt állítja). Ha nincs Order, minden .ps1 fut, fájlnév szerinti sorrendben.

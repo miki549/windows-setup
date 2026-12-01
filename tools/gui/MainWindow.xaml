@@ -212,6 +212,17 @@
             <TextBlock Style="{StaticResource Hint}"
               Text="0 = soha. Pontosan ezt állítja be, a gép típusától függetlenül; asztali gépen az akkus értékeknek nincs hatása."/>
 
+            <TextBlock Text="Kijelző frissítési frekvenciája (laptop)" Style="{StaticResource Section}"/>
+            <CheckBox x:Name="RefreshEnabled" Content="Váltson automatikusan az áramforrás szerint (töltőről magasabb, akkuról alacsonyabb)"/>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+              <TextBlock Text="Töltőről (Hz):" VerticalAlignment="Center"/>
+              <TextBox x:Name="RefreshAC" Width="60" Margin="8,0,20,0"/>
+              <TextBlock Text="Akkuról (Hz):" VerticalAlignment="Center"/>
+              <TextBox x:Name="RefreshDC" Width="60" Margin="8,0,0,0"/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}"
+              Text="Bejelentkezéskor, a töltő be- vagy kihúzásakor és ébredéskor állítja át az elsődleges kijelzőt. Ha a kijelző nem tudja a megadott értéket (pl. még nincs fent a videokártya drivere), nem vált. Akkumulátor nélküli gépen nem csinál semmit. Napló: %LOCALAPPDATA%\WinSetup\refresh-rate.log"/>
+
             <TextBlock Text="Windows Update" Style="{StaticResource Section}"/>
             <CheckBox x:Name="WuEnabled" Content="Frissítések telepítése (a setup végén, majd a háttérben minden indításkor, amíg van frissítés)"/>
             <CheckBox x:Name="WuAtStart" Content="Egy frissítési kör már a setup elején, a programok előtt (friss gépen akár 30-40 perc)" Margin="0,6,0,0"/>
