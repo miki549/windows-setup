@@ -229,6 +229,11 @@ $scripts = @(
 	{
 		reg.exe add "HKLM\SYSTEM\CurrentControlSet\Control\BitLocker" /v "PreventDeviceEncryption" /t REG_DWORD /d 1 /f;
 	};
+	{
+		reg.exe load "HKU\DefaultUser" "C:\Users\Default\NTUSER.DAT";
+		reg.exe add "HKU\DefaultUser\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v "StartShownOnUpgrade" /t REG_DWORD /d 1 /f;
+		reg.exe unload "HKU\DefaultUser";
+	};
 {{WIFI_SPECIALIZE}}
 );
 

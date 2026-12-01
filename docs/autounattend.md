@@ -31,6 +31,20 @@ kulcsot nem menti sehova (csak Microsoft-fiókba tudná). Ez utólag már késő
 	};
 ```
 
+### Kézi kiegészítés: a Start menü ne nyíljon ki az első bejelentkezéskor
+
+A Windows 11 az első bejelentkezéskor magától kinyitja a Start menüt. A `StartShownOnUpgrade` érték
+az alapértelmezett felhasználói profilban ezt kikapcsolja; a konfigurátor sablonjában
+(`config\autounattend.template.xml`) a BitLocker blokk után van. **Ha újragenerálod az XML-t, tedd vissza:**
+
+```
+	{
+		reg.exe load "HKU\DefaultUser" "C:\Users\Default\NTUSER.DAT";
+		reg.exe add "HKU\DefaultUser\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v "StartShownOnUpgrade" /t REG_DWORD /d 1 /f;
+		reg.exe unload "HKU\DefaultUser";
+	};
+```
+
 ### A konfigurátor sablonja (`config\autounattend.template.xml`)
 
 A grafikus konfigurátor nem a generált XML-t, hanem ezt a sablont tölti ki. Ha újragenerálod
