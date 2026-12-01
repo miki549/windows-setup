@@ -96,7 +96,8 @@ A fülek az ablak bal oldalán vannak, egymás alatt.
     Tailscale telepítése után a setup `tailscale up --authkey=…` paranccsal csatlakoztatja a gépet
     (alapból *unattended* módban, hogy bejelentkezés nélkül is fusson). További kapcsolók pl.
     `--accept-routes`. A kulcsot sikeres használat után törli a gépről.
-- **Egyéb:** Canon nyomtató, Store/Edge levétele a tálcáról, háttérkép URL, és az **SSH mappa
+- **Egyéb:** Canon nyomtató, Store/Edge levétele a tálcáról, háttérkép (a **Tallózás** gombbal
+  egy kép a gépedről – ez a pendrive-ra kerül –, vagy egy kép URL-je), és az **SSH mappa
   (.ssh)**, amit a friss gép felhasználói mappájába (`C:\Users\<fiók>\.ssh`) másol.
 - **Saját scriptek:** a `custom` mappa `.ps1` fájljai – kipipálod, melyik fusson, és beállítod a
   futási sorrendet (a fájlnév helyett ez dönt).

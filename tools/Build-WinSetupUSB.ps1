@@ -1001,7 +1001,7 @@ function Save-UiState($Prof) {
         Canon        = [bool]$Prof.Printer.Canon
         UnpinStore   = [bool](Ctl 'UnpinStore').IsChecked
         UnpinEdge    = [bool](Ctl 'UnpinEdge').IsChecked
-        WallpaperUrl = $Prof.WallpaperUrl
+        WallpaperUrl = (Ctl 'WallpaperUrl').Text.Trim()   # URL vagy egy kép útja
         SshFolder    = (Ctl 'SshFolder').Text.Trim()
         AccountName  = $Prof.AccountName
         WindowsIso   = $Prof.WindowsIso
@@ -1163,6 +1163,15 @@ $script:ScanTimer.Add_Tick({
     $dlg = New-Object System.Windows.Forms.OpenFileDialog
     $dlg.Filter = 'ISO fájl (*.iso)|*.iso'
     if ($dlg.ShowDialog() -eq 'OK') { (Ctl 'WindowsIso').Text = $dlg.FileName }
+})
+(Ctl 'BrowseWallpaper').Add_Click({
+    $dlg = New-Object System.Windows.Forms.OpenFileDialog
+    $dlg.Filter = 'Képek (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp'
+    $dlg.Title = 'Válaszd ki a háttérképet'
+    $cur = (Ctl 'WallpaperUrl').Text.Trim()
+    if ($cur -and $cur -notmatch '^https?://' -and (Test-Path -LiteralPath $cur)) { $dlg.InitialDirectory = Split-Path -Parent $cur }
+    else { $dlg.InitialDirectory = [Environment]::GetFolderPath('MyPictures') }
+    if ($dlg.ShowDialog() -eq 'OK') { (Ctl 'WallpaperUrl').Text = $dlg.FileName }
 })
 (Ctl 'BrowseSsh').Add_Click({
     $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
@@ -1368,6 +1377,7 @@ function Get-UiProfile {
     $userFolders = @()
     $ssh = (Ctl 'SshFolder').Text.Trim()
     if ($ssh) { $userFolders += $ssh }
+    $wp = (Ctl 'WallpaperUrl').Text.Trim().Trim('"')   # URL vagy egy kép útja ezen a gépen
     return [ordered]@{
         AccountName     = (Ctl 'AccountName').Text.Trim()
         AccountPassword = (Ctl 'AccountPassword').Password
@@ -1375,7 +1385,8 @@ function Get-UiProfile {
         WingetApps      = $sel
         Shortcuts       = $shortcuts
         TaskbarUnpin    = $unpin
-        WallpaperUrl    = (Ctl 'WallpaperUrl').Text.Trim()
+        WallpaperUrl    = $(if ($wp -match '^https?://') { $wp } else { '' })
+        WallpaperFile   = $(if ($wp -and $wp -notmatch '^https?://') { $wp } else { '' })
         Office          = [ordered]@{
             Enabled   = [bool](Ctl 'OfficeEnabled').IsChecked
             Product   = $prod.Id
@@ -1448,6 +1459,13 @@ function Test-ProfileInput($Prof, [switch]$NeedIso) {
     }
     foreach ($uf in @($Prof.UserFolders)) {
         if ($uf -and -not (Test-Path $uf)) { Show-Msg "A megadott SSH mappa nem létezik:`n$uf" 'Hiányzik'; return $false }
+    }
+    if ($Prof.WallpaperFile) {
+        if (-not (Test-Path -LiteralPath $Prof.WallpaperFile)) { Show-Msg "A háttérkép nem található (Egyéb fül):`n$($Prof.WallpaperFile)" 'Hiányzik'; return $false }
+        if ([IO.Path]::GetExtension($Prof.WallpaperFile).ToLowerInvariant() -notin @('.jpg', '.jpeg', '.png', '.bmp')) {
+            Show-Msg 'A háttérkép jpg, png vagy bmp fájl lehet (Egyéb fül).' 'Hibás háttérkép'
+            return $false
+        }
     }
     if ($Prof.Office.Enabled -and @($Prof.Office.Languages).Count -eq 0) { Show-Msg 'Az Office-hoz válassz legalább egy nyelvet (Office fül).' 'Hiányzik'; return $false }
     # Rendszer

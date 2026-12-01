@@ -262,10 +262,24 @@ if ($cfg.Debloat.Enabled) {
 }
 
 # --- Háttérkép ---------------------------------------------------------------
-if ($cfg.Wallpaper -and $cfg.Wallpaper.Url) {
+if ($cfg.Wallpaper -and ($cfg.Wallpaper.Url -or $cfg.Wallpaper.File)) {
     Invoke-SetupStep 'Hatterkep' {
         $path = Expand-SetupPath $cfg.Wallpaper.Path
-        Invoke-SetupDownload -Url $cfg.Wallpaper.Url -OutFile $path | Out-Null
+        $dir = Split-Path -Parent $path
+        if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $src = $null
+        if ($cfg.Wallpaper.File) { $src = Resolve-RepoPath $cfg.Wallpaper.File }
+        if ($src -and (Test-Path -LiteralPath $src)) {
+            # A pendrive-ra tett kép (a konfigurátorban a gépről tallózva); a kiterjesztése marad
+            $path = [IO.Path]::ChangeExtension($path, [IO.Path]::GetExtension($src))
+            Copy-Item -LiteralPath $src -Destination $path -Force
+            (Get-Item -LiteralPath $path).IsReadOnly = $false
+            Write-SetupLog "Hatterkep a pendriverol: $(Split-Path -Leaf $src)"
+        } elseif ($cfg.Wallpaper.Url) {
+            Invoke-SetupDownload -Url $cfg.Wallpaper.Url -OutFile $path | Out-Null
+        } else {
+            throw "Nincs meg a hatterkep: $($cfg.Wallpaper.File)"
+        }
         if (-not ('WinSetupWallpaper' -as [type])) {
             Add-Type -TypeDefinition @'
 using System.Runtime.InteropServices;

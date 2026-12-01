@@ -36,6 +36,9 @@
     Wallpaper = @{
         # TIPP: töltsd fel a képet a saját GitHub release-edbe, és azt az URL-t írd ide
         Url  = 'https://wallpapercave.com/wp/zEKwfny.jpg'
+        # Kép a pendrive-ról (a repón belüli út, pl. 'config\wallpaper.jpg'). Ha meg van adva, ez nyer
+        # az URL-lel szemben. A konfigurátor tölti ki, amikor a gépedről tallózol képet.
+        File = ''
         Path = '%USERPROFILE%\Pictures\wallpaper.jpg'
     }
 

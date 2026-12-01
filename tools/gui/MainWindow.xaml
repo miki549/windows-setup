@@ -359,8 +359,12 @@
           <CheckBox x:Name="CanonPrinter" Content="Canon TS3351 nyomtató telepítése (a végén, kézi kattintással)" Margin="0,0,0,10"/>
           <CheckBox x:Name="UnpinStore" Content="Microsoft Store levétele a tálcáról" Margin="0,0,0,6"/>
           <CheckBox x:Name="UnpinEdge" Content="Microsoft Edge levétele a tálcáról" Margin="0,0,0,10"/>
-          <TextBlock Text="Háttérkép URL (üres = alapértelmezett):" Margin="0,4,0,2"/>
-          <TextBox x:Name="WallpaperUrl" Width="480" HorizontalAlignment="Left"/>
+          <TextBlock Text="Háttérkép – kép a gépedről (Tallózás) vagy egy kép URL-je (üres = a repó alapértelmezett képe):" Margin="0,4,0,2"/>
+          <StackPanel Orientation="Horizontal">
+            <TextBox x:Name="WallpaperUrl" Width="480"
+                     ToolTip="Egy kép elérési útja ezen a gépen (jpg, png, bmp) – ez a pendrive-ra kerül –, vagy egy https:// kezdetű kép URL."/>
+            <Button x:Name="BrowseWallpaper" Content="Tallózás…" Width="90" Margin="8,0,0,0"/>
+          </StackPanel>
           <TextBlock Text="SSH mappa (.ssh) – a friss gép felhasználói mappájába kerül (üres = nem másol):" Margin="0,16,0,2"/>
           <StackPanel Orientation="Horizontal">
             <TextBox x:Name="SshFolder" Width="480"/>

@@ -305,6 +305,17 @@ try {
     $base.TaskbarUnpin = @($p.TaskbarUnpin)
     $base.Shortcuts = @($p.Shortcuts | ForEach-Object { @{ Name = $_.Name; Target = $_.Target } })
     if ($p.WallpaperUrl) { $base.Wallpaper.Url = $p.WallpaperUrl }
+    # Háttérkép a gépről: a pendrive-ra kerül (config\wallpaper.<kiterjesztés>), és ez nyer az URL-lel szemben
+    if ($p.WallpaperFile) {
+        $wpSrc = [string]$p.WallpaperFile
+        if (-not (Test-Path -LiteralPath $wpSrc)) { throw "Nincs meg a hatterkep: $wpSrc" }
+        $wpExt = [IO.Path]::GetExtension($wpSrc).ToLowerInvariant()
+        if ($wpExt -notin @('.jpg', '.jpeg', '.png', '.bmp')) { throw "A hatterkep csak jpg, png vagy bmp lehet: $wpSrc" }
+        Copy-Item -LiteralPath $wpSrc -Destination (Join-Path $cfgDir "wallpaper$wpExt") -Force
+        $base.Wallpaper.File = "config\wallpaper$wpExt"
+        $base.Wallpaper.Url = ''
+        Write-BuildStep "Hatterkep: $(Split-Path -Leaf $wpSrc)"
+    }
     $base.Office.Enabled = [bool]$p.Office.Enabled
     if (-not $p.Printer.Canon) { $base.ManualInstallers = @() }
     # A saját scriptek kiválasztott, sorrendezett listája (a GUI állítja). Üres = egyik sem fut.
